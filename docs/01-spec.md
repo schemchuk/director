@@ -1,7 +1,7 @@
 # 01 — Spec
 
-
 Status: approved 2026-12-01 (his "так").
+
 What the director does and why. No technology here: that is gate 3.
 Source: `BRIEF.md` and the confirmed summary in `docs/00-interview.md`.
 
