@@ -1,0 +1,119 @@
+# 03 — Tasks
+
+Status: draft, waiting for his "так" (gate 4). Source: `docs/02-architecture.md`, ADRs 001-009.
+One task = one branch `feat/<id>-<slug>` = one PR under ~400 changed non-test lines.
+Tests never call Claude, Telegram or the web: fake runners and recorded answers.
+Spec acceptance criteria are marked AC1..AC10.
+
+## Order
+
+T01 -> T02 -> T03 -> T04 -> T05 -> T06 -> T07 -> T08 -> T09 -> T10 -> T11 -> T12 -> T13 -> T14 -> T15.
+H1 (bot token) is needed before T12. `assembly` starts its own interview after T07.
+
+## Tasks
+
+### T01 — Project skeleton and CI
+- `pyproject.toml` (Python 3.12, uv), package `src/director/`, CLI `director --version`,
+  ruff, mypy strict, pytest, pre-commit with the brain's leak guard, `brain` pinned to a
+  commit, MIT `LICENSE`, `NOTICE` crediting DirectorSKILL, README (what, why, status).
+- GitHub Actions: lint, types, tests, leak guard. Needs his OK before merge (workflow file).
+- **Done when:** CI is green on the PR; `uv run director --version` works.
+
+### T02 — Contracts `script/v1` and `shotplan/v1` (ADR 002)
+- `schema/script.v1.json`, `schema/shotplan.v1.json`; `director.contracts`: load, validate,
+  pick by major; a generic sample script and plan (no consumer's heroes).
+- `director validate script|plan <file>`.
+- **Tests:** samples pass; missing ids, a shot pointing at an unknown line, a wrong major
+  fail with a clear message.
+
+### T03 — Check engine and the first rules (ADR 004)
+- Primitives `min_shots`, `line_has_shot`, `payoff_has_shot`, `total_length`; rules in
+  `knowledge/rules/*.yaml`; examples `examples/rules/<rule>/{pass,fail}/`.
+- `director check <plan> --script <script>`: pass/fail, per failure rule, shot, why.
+- **Tests:** every rule's pass examples pass and fail examples fail; a one-frame dialogue
+  plan fails `min_shots` and `line_has_shot` (the shape of AC2).
+
+### T04 — Styles catalogue (spec F3)
+- `knowledge/styles/lively-comedy.yaml`, `action-ad.yaml`: pace, shot length range, sizes,
+  moves, payoff timing, transitions; primitives `shot_length_range`, `cut_rhythm` with
+  per-style parameters; `director styles` lists them.
+- **Tests:** style examples pass and fail as written; the same plan can pass one style and
+  fail the other (base for AC3, AC6).
+
+### T05 — Craft knowledge
+- `knowledge/craft/*.md`: direction craft for short vertical cartoons, rewritten from
+  DirectorSKILL (credited in `NOTICE`), plus notes on hooks, reaction shots and silent
+  payoffs. Only what the direct prompt needs; no consumer's world.
+- **Done when:** each file is linked from the direct prompt in T06; leak guard passes.
+
+### T06 — Direct: script to checked plan (spec F1, F2)
+- Prompt `prompts/direct.md` + answer schema; `director direct <script> --style <s>
+  --contract v1` through `brain.claude`; check; failures go back to the model; at most 3
+  rewrites; then the plan and its failure list. Plan id, style, contract in the output.
+- **Tests (fake runner):** a good first answer passes at once; a bad one is rewritten and
+  passes; three bad ones end with failures and no "ok".
+- **Live smoke (by hand, not CI):** the generic sample in both styles.
+
+### T07 — Live clone (ADR 005)
+- `~/.local/share/director`, always on `main`; `director` pulls (rebase) before `direct`
+  when run from it; refuses to write when not on `main`. `docs/consumers.md`: how a project
+  calls the CLI and pins the contract major.
+- **Done when:** a call from another folder uses the clone; a test proves the "not on main"
+  refusal.
+
+### T08 — Claude Code plugin and MCP tools (ADR 005)
+- `plugin/` with a skill "direct a reel" and an MCP server with tools `direct`, `check`,
+  `styles`, `lessons`, running from the live clone; installed for his user.
+- **Tests:** each tool on the generic sample (fake runner). **Done when:** a session in
+  another project lists the styles.
+
+### T09 — Lessons: apply, test, keep or drop, roll back (ADR 006)
+- Lesson format (what changes in `knowledge/` and `examples/`, source, reason); `director
+  lessons apply|list|rollback <id>`: apply one, run the suite, commit and push or drop and
+  log. Touching anything outside `knowledge/` and `examples/` is refused.
+- **Tests:** a good lesson is kept as one commit; a lesson that breaks an old example is
+  dropped; rollback restores the previous verdict (AC7); a lesson touching `src/` is refused.
+
+### T10 — Learn from the web (spec F6)
+- Prompt `prompts/learn-web.md`: `claude -p` with only web search and fetch, returns
+  candidate lessons with source URLs; each goes through T09; a report text is written.
+- **Tests (recorded answers):** candidates become kept or dropped lessons; report lists both
+  with sources and rollback commands.
+
+### T11 — Learn from platform numbers (spec F5, F6)
+- Reader for consumers' stats (first: Hivewood's stats files, path from `consumers.toml`),
+  joined to plans by plan id; no lesson below 10 reels per style; numbers summary goes into
+  the learn prompt.
+- **Tests:** join by id; below the sample size no numbers lesson is made.
+
+### T12 — Director bot (ADR 008)
+- Telegram bot on the brain package's client: owner only; `send report`, `send proposal`
+  with "так / ні"; voice answers transcribed and read as yes, no or a question; open
+  proposals expire after 7 days as "no"; systemd user service in `deploy/`.
+- **Tests:** fake Telegram: buttons, voice "так", expiry, foreign chat ignored.
+- **Needs:** H1.
+
+### T13 — Weekly learning timer
+- `director learn` runs T11 then T10, sends the report through T12; systemd user timer
+  (weekly, catch-up after sleep) in `deploy/`.
+- **Done when:** a manual run on his machine sends a real report; the timer is listed.
+
+### T14 — Skills: find, check, vendor, propose (ADR 007)
+- `director skills find|add|list`: license allowlist (MIT, Apache-2.0, BSD, CC0), pin to a
+  commit, static scan (scripts, network calls, secrets, install hooks), model review for
+  hidden instructions, copy to `plugin/skills/vendor/<name>/`, line in
+  `skills.lock.yaml`, report; paid, account or key needs become a T12 proposal.
+- **Tests:** a clean MIT skill is vendored (AC8); one with a hidden instruction or a paid
+  call is refused; a paid need makes a proposal and installs nothing (AC9).
+
+### T15 — Acceptance on Hivewood reel 002
+- From Hivewood's side (its own task there): its 002 script as `script/v1`, kept in
+  Hivewood. Here: run `direct` in both styles and `check` on the old one-frame plan;
+  record the result in `docs/acceptance.md` (no hero names in this repo).
+- **Done when:** AC1, AC2, AC3, AC4, AC5 hold; the result is in the doc.
+
+## His steps
+
+- **H1:** a new bot in BotFather (name "режисер"), token into `.env` (guide with a link at
+  T12).
+- **H2:** OK in chat to merge T01 (it adds `.github/workflows/`).
