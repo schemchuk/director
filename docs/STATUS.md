@@ -1,0 +1,12 @@
+# STATUS
+
+Handoff for the next session (updated 2026-12-01).
+
+- **Gate:** 1, interview. Round 1 questions are in `docs/00-interview.md`, waiting for answers.
+- **Born from:** Hivewood session 2026-12-01 (reel 002 felt bland; see BRIEF.md).
+- **Skills installed in `~/.claude/skills` for this work (2026-12-01):** `cinematic-director`
+  (DirectorSKILL c65ae0d, MIT) and `threejs-*` (CloudAI-X/threejs-skills 0e18186, MIT).
+- **Open, outside this repo:** moving hivewood, beekeeper-ai-integrator, postpilot and
+  my_vision_of-_the_world into `~/VS_Code_projects/studio/` after the Hivewood 002 release
+  (services, `.venv`, brain `projects.toml`, Claude memory paths).
+- **Next step:** get round 1 answers, append them, ask round 2 or write the summary.

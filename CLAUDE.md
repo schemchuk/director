@@ -1,0 +1,18 @@
+# Director
+
+Read BRIEF.md (Volodymyr's intent) and docs/STATUS.md (where we are) before anything else.
+
+Uses Volodymyr's brain: his rules for coding agents come into every Claude Code session from
+the brain plugin. Agents without the plugin read `~/.local/share/brain/rules/*.md` at session
+start. This file holds project facts only; where it says more than the brain, this file wins.
+
+## Process
+Built by the gates of the brain (`docs/00-interview.md` .. `docs/03-tasks.md`). No code and
+no stack choice before gate 3. Task branches: `feat/<task-id>-<slug>`.
+
+## Neighbours
+- `../../hivewood` (to move to `../hivewood`): first consumer. Its reel 002 is the test case.
+- `../../beekeeper-ai-integrator`: the beekeeper factory, a future consumer. Do not change it
+  from this project.
+- `../../postpilot`: publishing. Not a director concern.
+- The director stays generic: no heroes, worlds or casts of any consumer project in here.
