@@ -11,7 +11,7 @@ Built by the gates of the brain (`docs/00-interview.md` .. `docs/03-tasks.md`). 
 no stack choice before gate 3. Task branches: `feat/<task-id>-<slug>`.
 
 ## Neighbours
-- `../../hivewood` (to move to `../hivewood`): first consumer. Its reel 002 is the test case.
+- `../../hivewood`: first consumer. Its reel 002 is the test case.
 - `../../beekeeper-ai-integrator`: the beekeeper factory, a future consumer. Do not change it
   from this project.
 - `../../postpilot`: publishing. Not a director concern.
