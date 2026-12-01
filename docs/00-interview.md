@@ -70,7 +70,7 @@ Answers (2026-12-01):
 4. **Knowledge and styles reach every project at once (like the brain); a breaking change
    of the `shotplan` format ships as a new version that each project adopts in its own task.**
 
-## Summary (draft, waiting for his "так")
+## Summary (confirmed 2026-12-01: "переходь")
 
 1. `director` is a shared, public project (`schemchuk/director`) that turns a script into a
    shot plan; it renders nothing.
