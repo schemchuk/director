@@ -1,6 +1,6 @@
 # 02 — Architecture
 
-Status: draft, waiting for his "так" (gate 3). Source: `docs/01-spec.md`.
+Status: approved 2026-12-01 (his "так", gate 3). Source: `docs/01-spec.md`.
 Each major choice has a decision record in `docs/decisions/` (ADR: options, decision, why).
 
 Principle: build it the way the brain is built, and reuse what the brain and Hivewood

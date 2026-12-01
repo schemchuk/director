@@ -1,6 +1,6 @@
 # 001 — Knowledge lives in plain files in git
 
-Status: proposed (2026-12-01)
+Status: accepted (2026-12-01)
 ## Context
 Spec F3, F4, F6: rules and styles grow, learn by themselves and must roll back with one
 command.

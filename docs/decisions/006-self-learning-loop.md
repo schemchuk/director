@@ -1,6 +1,6 @@
 # 006 — Weekly self-learning, gated by tests, one commit per lesson
 
-Status: proposed (2026-12-01)
+Status: accepted (2026-12-01)
 ## Context
 Spec F6: learn from numbers and the web, no approval, safe rollback, a report.
 ## Decision

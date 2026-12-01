@@ -1,6 +1,6 @@
 # 003 — One Python core, model runs through the brain's runner
 
-Status: proposed (2026-12-01)
+Status: accepted (2026-12-01)
 ## Context
 Within the subscription, no paid APIs. Hivewood and the factory already run `claude -p`
 through the brain package.

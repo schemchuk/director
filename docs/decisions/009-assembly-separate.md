@@ -1,6 +1,6 @@
 # 009 — Assembly is its own project; the director hands it only a shotplan
 
-Status: proposed (2026-12-01)
+Status: accepted (2026-12-01)
 ## Context
 Interview round 2: a separate `assembly` from the start; paid engines and cost tracking later.
 ## Decision

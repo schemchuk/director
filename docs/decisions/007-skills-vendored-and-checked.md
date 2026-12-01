@@ -1,6 +1,6 @@
 # 007 — Free skills are vendored after a check; paid needs become proposals
 
-Status: proposed (2026-12-01)
+Status: accepted (2026-12-01)
 ## Context
 Spec F7: the director grows its own skills; a stranger's skill can carry hidden orders.
 ## Decision

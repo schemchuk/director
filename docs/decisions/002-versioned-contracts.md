@@ -1,6 +1,6 @@
 # 002 — Two versioned JSON Schema contracts: script and shotplan
 
-Status: proposed (2026-12-01)
+Status: accepted (2026-12-01)
 ## Context
 Spec F1, F4, F5: engine-agnostic plan, breaking changes as new versions, plans traceable.
 ## Decision

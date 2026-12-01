@@ -1,6 +1,6 @@
 # 008 — Its own Telegram bot for reports and proposals
 
-Status: proposed (2026-12-01)
+Status: accepted (2026-12-01)
 ## Context
 Spec F8: reports and proposals with "так / ні", voice answers.
 ## Decision

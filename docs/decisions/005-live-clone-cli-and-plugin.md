@@ -1,6 +1,6 @@
 # 005 — Delivery: a live clone run by CLI, plus a Claude Code plugin
 
-Status: proposed (2026-12-01)
+Status: accepted (2026-12-01)
 ## Context
 Spec F4: knowledge reaches consumers at once; contract breaks do not.
 ## Decision

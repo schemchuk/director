@@ -1,6 +1,6 @@
 # 004 — The check is code; rules are data built from fixed primitives
 
-Status: proposed (2026-12-01)
+Status: accepted (2026-12-01)
 ## Context
 Spec F2 and F6: the check is the only guard, with no human in the loop, and learning may
 add rules by itself.
