@@ -46,3 +46,47 @@ Answers (2026-12-01, picked from options with recommendations, plus his notes):
 Open points for round 2: answers 2 and 4 together leave no human check and a signal that
 needs many reels before it means anything; answer 3 needs the first styles named; answer 5
 needs "accounting" made concrete enough to keep the door open.
+
+## Round 2 (2026-12-01)
+
+Questions asked, each with a recommendation:
+
+1. **Guard without approval.** With no plan approval and platform numbers as the measure,
+   nothing catches a bad plan in the first months (a few reels are noise). Should an
+   automatic `check` block a plan that breaks the rules from rendering?
+2. **First styles in the catalogue**, and references.
+3. **Where assembly lives** (plan to video, per engine).
+4. **"Improvements reach projects at once"** versus a change that breaks a project's render.
+
+Answers (2026-12-01):
+
+1. **Yes:** `check` blocks a plan that breaks the rules (everything in one frame, the payoff
+   not shown, a line without its own shot); a failed plan is rewritten automatically, no
+   human in the loop. Platform numbers are the long-term judge.
+2. **Two styles to start:** lively comedy (Hivewood's gossip reels) and action / ad (the
+   beekeeper factory, where he shows off his skill as an automation builder).
+3. **A separate `assembly` project from the start**, not inside Hivewood. Cost tracking of
+   paid engines will live there later.
+4. **Knowledge and styles reach every project at once (like the brain); a breaking change
+   of the `shotplan` format ships as a new version that each project adopts in its own task.**
+
+## Summary (draft, waiting for his "так")
+
+1. `director` is a shared, public project (`schemchuk/director`) that turns a script into a
+   shot plan; it renders nothing.
+2. Scope now: short vertical cartoons, 10-60 s (Shorts, Reels, TikTok). The plan is
+   format-agnostic, so horizontal and longer video can come later without a rewrite.
+3. Output: a versioned, engine-agnostic contract `shotplan` in stage and camera terms.
+4. No human approval: an automatic `check` blocks a plan that breaks the direction rules,
+   and the plan is rewritten until it passes.
+5. Styles are a catalogue a project or an episode picks from; first two: lively comedy and
+   action / ad.
+6. Knowledge and styles reach connected projects at once; breaking `shotplan` changes come
+   as a new version each project adopts on its own.
+7. Rendering lives in a separate `assembly` project (one adapter per engine), from the start.
+8. Next two months: free engines only, all within the Claude subscription. Later, paid
+   engines (maybe reached through a server, not an API) with cost tracking per render in
+   `assembly`; the contract must leave room for that.
+9. Success: platform numbers (retention, watch to the end, replays) as the long-term judge.
+10. Consumers: Hivewood first (reel 002 is the test case), then the beekeeper factory. The
+    director holds no heroes, worlds or casts of any consumer.
