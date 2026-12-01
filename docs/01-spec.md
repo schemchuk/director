@@ -69,6 +69,35 @@ projects, so a lesson learned on one reel improves every project at once.
 - Every plan carries its id, style and contract version, so a published reel's platform
   numbers (retention, watch to the end, replays) can be traced back to how it was shot.
 
+### F6. Learns by itself
+
+- Sources: the platform numbers of our own reels (what held the viewer, where the viewer
+  left), traced to plans through F5; and the internet (direction craft, short-video trends,
+  breakdowns of strong reels).
+- A lesson becomes a new or changed rule or style, always with an example that passes and
+  one that fails.
+- No human approval: a lesson takes effect only if its own tests and all existing examples
+  pass. Otherwise it is dropped and logged.
+- Every lesson can be rolled back with one command, which restores the previous behaviour
+  for every consumer.
+- After each round of learning Volodymyr gets a short report: what was learned, from which
+  source, what changed, and how to roll it back.
+
+### F7. Grows its own skills
+
+- When a task needs a capability it lacks, the director looks for a skill that provides it.
+- A free, openly licensed skill it installs by itself after a safety check of the skill's
+  content (no hidden instructions, no secrets sent out, no paid calls), and reports it.
+- Anything that costs money or needs an account or a key is never installed by itself. It
+  goes to Volodymyr as a proposal: what it is, what for, what it costs (one-off and
+  monthly), how it raises quality and income, and how it would be set up.
+
+### F8. Talks to Volodymyr in Telegram
+
+- Learning reports, skill reports and proposals reach him in Telegram as short messages.
+- A proposal has "так / ні" buttons; an answer by voice from the phone also counts.
+- Nothing waits on him except proposals; a "ні" or no answer means the proposal is not done.
+
 ## Acceptance criteria
 
 1. Hivewood reel 002 («Пенальті на педалях», ~17.5 s), directed in the lively comedy style,
@@ -84,7 +113,14 @@ projects, so a lesson learned on one reel improves every project at once.
    render it.
 6. Each style and each rule has a written example that passes and one that fails, used by
    the director's tests.
-7. Nothing in the director names a hero, world or cast of a consumer project, and nothing
+7. A lesson drawn from the internet or the numbers that breaks an existing example does not
+   take effect, and the report says why; a lesson that does take effect is rolled back by
+   one command and the next plan is as before.
+8. A free, openly licensed skill is installed and reported without asking; a skill with a
+   hidden instruction or a paid call is refused by the safety check.
+9. A paid need produces a Telegram proposal with what, why, cost, benefit and set-up, and
+   nothing is bought or installed until he presses "так".
+10. Nothing in the director names a hero, world or cast of a consumer project, and nothing
    personal goes into the public repository.
 
 ## Non-goals
@@ -92,7 +128,7 @@ projects, so a lesson learned on one reel improves every project at once.
 - Rendering, assets, voices and music: `assembly` and the consumer projects.
 - Publishing and collecting platform numbers: `postpilot` and the consumers.
 - Writing the script or the lines: the consumer does that (with the brain's words).
-- An approval step or a storyboard for a human.
+- An approval step or a storyboard for a human (only proposals that cost money wait for him).
 - Horizontal or longer video for now (the plan must not rule them out).
 - Paid engines and cost tracking for now (the plan leaves room for them).
 
@@ -109,4 +145,7 @@ projects, so a lesson learned on one reel improves every project at once.
 - How the director reaches consumers (it should work like the brain does).
 - The `shotplan` format and how versions are kept side by side.
 - How the check and the rewrite loop run within the subscription.
+- When and where learning runs (schedule, machine), how lessons are versioned and rolled
+  back, and how skills are checked and installed.
+- How the Telegram channel is built and where its secret lives.
 - Where `assembly` starts and how its first adapter takes the plan.

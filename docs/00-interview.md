@@ -90,3 +90,32 @@ Answers (2026-12-01):
 9. Success: platform numbers (retention, watch to the end, replays) as the long-term judge.
 10. Consumers: Hivewood first (reel 002 is the test case), then the beekeeper factory. The
     director holds no heroes, worlds or casts of any consumer.
+
+## Round 3 (2026-12-01, after the spec draft)
+
+He added: the director should reach the internet and learn by itself; it should be able to
+install the skills it needs; for extra needs it contacts him and shows what, why, how much
+it costs and how it makes our life better and income higher.
+
+Questions asked, each with a recommendation, and his answers:
+
+1. **Learning sources:** both our reels' platform numbers (what held the viewer, where he
+   left) and the internet (direction craft, short-video trends, breakdowns of strong reels).
+   What it learns becomes a new rule or style, with an example and a test.
+2. **Guard on learning:** no human approval; a new rule or style takes effect by itself only
+   if it passes its tests and all old examples; every change rolls back with one command; he
+   gets a short "what I learned" report.
+3. **Skills:** free, openly licensed skills it installs by itself after a safety check of
+   their content, and reports; anything that costs money or needs an account or a key only
+   through a proposal to him (what, why, cost, how it raises quality and income).
+4. **Channel to him:** Telegram, a short message with "так / ні" buttons; he can answer by
+   voice from the phone.
+
+Summary additions (confirmed with the answers above):
+
+11. The director learns by itself from platform numbers and the internet; a lesson takes
+    effect only through passing tests, can be rolled back with one command, and is
+    reported to him.
+12. It installs free, openly licensed skills itself after a safety check; anything with a
+    cost, an account or a key goes to him as a proposal with cost and benefit.
+13. Reports and proposals reach him in Telegram with "так / ні" buttons.
