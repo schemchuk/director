@@ -9,4 +9,7 @@ Handoff for the next session (updated 2026-12-01).
 - **Open, outside this repo:** moving hivewood, beekeeper-ai-integrator, postpilot and
   my_vision_of-_the_world into `~/VS_Code_projects/studio/` after the Hivewood 002 release
   (services, `.venv`, brain `projects.toml`, Claude memory paths).
+- **Producer** (`../producer`, `schemchuk/producer`) started 2026-12-01: it will be one of
+  the director's learning sources (findings from fast-growing YouTube channels); the format
+  is open until its interview.
 - **Next step:** get "так" on `docs/03-tasks.md`, then T01. After T07, open `assembly` with its own interview (he agreed with the plan in chat 2026-12-01).
