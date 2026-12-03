@@ -17,5 +17,5 @@ no stack choice before gate 3. Task branches: `feat/<task-id>-<slug>`.
 - `../../../hivewood`: first consumer. Its reel 002 is the test case.
 - `../../../beekeeper-ai-integrator`: the beekeeper factory, a future consumer. Do not change it
   from this project.
-- `../../../postpilot`: publishing. Not a director concern.
+- `../postpilot`: publishing. Not a director concern.
 - The director stays generic: no heroes, worlds or casts of any consumer project in here.
