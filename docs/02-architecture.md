@@ -32,6 +32,8 @@ already proved (the `claude -p` runner, the Telegram client, the data clone, the
    it gets back), both JSON Schema files in `schema/`, versioned by major number and kept
    side by side. Lines and silent actions in a script carry ids; shots point to them, so
    the check needs no guessing. The plan has optional cost fields for `assembly`.
+   A third contract, `findings/v1` (ADR 010), is read, not written: the producer's findings
+   about moments in the consumers' videos, joined to plans by plan id in learning.
 2. **Knowledge as plain files** (ADR 001): `knowledge/rules/*.yaml`, `knowledge/styles/*.yaml`,
    `knowledge/craft/*.md` (direction craft rewritten from DirectorSKILL, credited), each
    rule and style with `examples/<name>/{pass,fail}/*.json`. Nothing about any consumer's

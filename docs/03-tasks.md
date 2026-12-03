@@ -3,7 +3,8 @@
 Status: draft, waiting for his "так" (gate 4). Source: `docs/02-architecture.md`, ADRs 001-009.
 One task = one branch `feat/<id>-<slug>` = one PR under ~400 changed non-test lines.
 Tests never call Claude, Telegram or the web: fake runners and recorded answers.
-Spec acceptance criteria are marked AC1..AC10.
+Spec acceptance criteria are marked AC1..AC10. The schema `findings/v1` is already in
+`schema/` (ADR 010); T02 adds its loader next to the other two.
 
 ## Order
 
@@ -84,6 +85,8 @@ H1 (bot token) is needed before T12. `assembly` starts its own interview after T
 - Reader for consumers' stats (first: Hivewood's stats files, path from `consumers.toml`),
   joined to plans by plan id; no lesson below 10 reels per style; numbers summary goes into
   the learn prompt.
+- Also reads the producer's `findings/v1` files (ADR 010, `schema/findings.v1.json`,
+  added 2026-12-03): each finding is a candidate for a lesson, joined to its plan by id.
 - **Tests:** join by id; below the sample size no numbers lesson is made.
 
 ### T12 — Director bot (ADR 008)
