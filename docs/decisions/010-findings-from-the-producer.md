@@ -25,3 +25,9 @@ the producer would write the director's lessons instead of the director learning
 `director learn` gains a second numbers source; a finding is a candidate, not a lesson, and
 goes through the same tests (ADR 006). New finding kinds (for example "how made" cards from
 growing channels) come as a minor of v1 that old readers skip, or as v2.
+
+## Amendment 2026-12-03: a line as a target
+Videos made without a director's plan (Hivewood today) have only lines in their `stats/v1`
+timeline, so a finding may point at a `line_id` alone (by id, never its text). Changed in
+v1 itself, not as v2: no file had been written and no reader existed yet (his "так" in the
+producer's session 2026-12-03, before its T06).
