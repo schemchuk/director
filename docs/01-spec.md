@@ -18,6 +18,9 @@ projects, so a lesson learned on one reel improves every project at once.
   get a shot plan back, then hand it to `assembly` to render.
 - **Agents working in those projects**: they ask for a plan, a check or the list of styles
   without copying any direction knowledge into the project.
+- **The producer** (since 2026-12-03, his word): leads the team. The director is built to be
+  directed by it; the order of the director's work follows the producer's needs. It may
+  change this repo by its gates, and its findings are a learning source.
 - **Volodymyr**: he does not approve plans; he reads the platform numbers and asks for
   changes to styles and rules.
 

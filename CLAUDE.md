@@ -11,6 +11,9 @@ Built by the gates of the brain (`docs/00-interview.md` .. `docs/03-tasks.md`). 
 no stack choice before gate 3. Task branches: `feat/<task-id>-<slug>`.
 
 ## Neighbours
+- `../producer`: leads the team, the director included (his word, 2026-12-03). It may change
+  this repo by its rules and gates, sets which work comes first by its needs, and is one of
+  the director's learning sources.
 - `../../../hivewood`: first consumer. Its reel 002 is the test case.
 - `../../../beekeeper-ai-integrator`: the beekeeper factory, a future consumer. Do not change it
   from this project.
