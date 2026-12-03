@@ -9,9 +9,8 @@ Handoff for the next session (updated 2026-12-03).
 - **Open, outside this repo:** moving hivewood, beekeeper-ai-integrator, postpilot and
   my_vision_of-_the_world into `~/VS_Code_projects/studio/` after the Hivewood 002 release
   (services, `.venv`, brain `projects.toml`, Claude memory paths).
-- **Producer** (`../producer`, `schemchuk/producer`) started 2026-12-01: it will be one of
-  the director's learning sources (findings from fast-growing YouTube channels); the format
-  is open until its interview.
+- **Producer** (`../producer`, `schemchuk/producer`): one of the director's learning sources.
+  Its findings come as `findings/v1` (`schema/findings.v1.json`, ADR 010, 2026-12-03).
 - **Led by the producer (2026-12-03, his word):** the producer directs the team and may change
   this repo; the task order follows its needs. Review `docs/03-tasks.md` with that in mind
   before his "так".
