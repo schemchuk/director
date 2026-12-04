@@ -9,7 +9,7 @@ from pathlib import Path
 
 from brain.claude import ClaudeError
 
-from director import __version__, check, contracts, direct, knowledge
+from director import __version__, check, contracts, direct, knowledge, live, resources
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,6 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     make.add_argument("--out", type=Path, help="also write the plan to this file")
     styles = commands.add_parser("styles", help="list the styles of the catalogue")
     styles.add_argument("--json", action="store_true", help="print the catalogue as JSON")
+    commands.add_parser("where", help="show which clone runs and whether it is the live one")
     return parser
 
 
@@ -85,6 +86,13 @@ def _direct(
     script_path: Path, style_id: str | None, major: str, out: Path | None, asker: direct.Asker
 ) -> int:
     try:
+        warning = live.before_direct()
+    except live.LiveError as err:
+        print(f"director: {err}", file=sys.stderr)
+        return 2
+    if warning:
+        print(f"director: {warning}", file=sys.stderr)
+    try:
         contracts.validate_file("script", script_path)
         script = contracts.load(script_path)
         contract = contracts.pick({"contract": f"shotplan/{major}"}, "shotplan", "--contract")
@@ -128,6 +136,20 @@ def _styles(as_json: bool) -> int:
     return 0
 
 
+def _where() -> int:
+    root = resources.repo_dir()
+    if not live.is_live(root):
+        print(f"{root} (dev checkout; the live clone is {live.home()})")
+        return 0
+    try:
+        name = live.branch(root)
+    except live.LiveError as err:
+        print(f"director: {err}", file=sys.stderr)
+        return 2
+    print(f"{root} (live clone, on {name})")
+    return 0 if name == live.MAIN else 1
+
+
 def main(argv: Sequence[str] | None = None, asker: direct.Asker | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -139,6 +161,8 @@ def main(argv: Sequence[str] | None = None, asker: direct.Asker | None = None) -
         return _direct(args.script, args.style, args.contract, args.out, asker or direct.claude())
     if args.command == "styles":
         return _styles(args.json)
+    if args.command == "where":
+        return _where()
     parser.print_help(sys.stdout)
     return 0
 
