@@ -1,4 +1,4 @@
-"""Knowledge as plain files (ADR 001): rules and styles; craft notes come later.
+"""Knowledge as plain files (ADR 001): rules, styles and craft notes.
 
 A rule is `knowledge/rules/<id>.yaml`:
 
@@ -14,6 +14,9 @@ rule; any other id is a rule of the style (primitive, params, reason), named `<s
 Examples are `examples/rules/<id>/` and `examples/styles/<id>/`, each with `{pass,fail}/*.json`
 holding `{"plan": ..., "script": ...}`; with no `script`, the generic sample script is used.
 A rule's examples are checked by that rule alone, a style's by the whole set of the style.
+
+A craft note is `knowledge/craft/<id>.md`: direction craft in words for the direct prompt.
+It opens with `# Title`, then a `Source:` paragraph naming where it was rewritten from.
 """
 
 import inspect
@@ -217,3 +220,32 @@ def examples(name: str, folder: Path | None = None, kind: str = "rules") -> list
             script = doc.get("script") or sample_script()
             found.append(Example(path, verdict == "pass", doc["plan"], script))
     return found
+
+
+@dataclass(frozen=True)
+class CraftNote:
+    """A craft note: its title, where it comes from, and its text for the prompt."""
+
+    id: str
+    title: str
+    source: str
+    text: str
+
+
+def load_craft(path: Path) -> CraftNote:
+    text = path.read_text(encoding="utf-8").strip()
+    head, _, rest = text.partition("\n")
+    if not head.startswith("# ") or not head[2:].strip():
+        raise KnowledgeError(f"{path}: a craft note opens with `# Title`")
+    source, _, body = rest.strip().partition("\n\n")
+    if not source.startswith("Source: "):
+        raise KnowledgeError(f"{path}: a `Source:` paragraph follows the title")
+    if not body.strip():
+        raise KnowledgeError(f"{path}: the note has no text")
+    return CraftNote(path.stem, head[2:].strip(), " ".join(source[8:].split()), text + "\n")
+
+
+def craft(folder: Path | None = None) -> list[CraftNote]:
+    """All craft notes, in file name order."""
+    folder = folder or data_dir("knowledge") / "craft"
+    return [load_craft(p) for p in sorted(folder.glob("*.md"))]
