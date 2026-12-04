@@ -28,7 +28,8 @@ decisions in [docs/decisions/](docs/decisions/), tasks in [docs/03-tasks.md](doc
 ## Status
 
 Under construction: skeleton and CI (T01), contracts `script/v1` and `shotplan/v1` (T02),
-check engine and the first rules (T03), styles catalogue (T04), craft knowledge (T05). Schemas
+check engine and the first rules (T03), styles catalogue (T04), craft knowledge (T05), direct: script to checked plan through
+the model (T06, prompt in [prompts/](prompts/)). Schemas
 and generic samples are in [schema/](schema/); rules in [knowledge/rules/](knowledge/rules/) and
 styles in [knowledge/styles/](knowledge/styles/), each with pass and fail examples in
 [examples/](examples/); direction craft for the model in [knowledge/craft/](knowledge/craft/). A plan is checked by the base rules plus those of its style. See [docs/STATUS.md](docs/STATUS.md).
@@ -43,7 +44,11 @@ uv run director --version
 uv run director validate plan schema/samples/shotplan.v1.json --script schema/samples/script.v1.json
 uv run director check schema/samples/shotplan.v1.json --script schema/samples/script.v1.json
 uv run director styles
+uv run director direct schema/samples/script.v1.json --style lively-comedy --out plan.json
 ```
+
+`uv sync` needs read access to the private `schemchuk/brain` repo (the runner, ADR 003).
+`director direct` calls `claude -p` on the subscription; tests use a fake runner.
 
 ## License
 

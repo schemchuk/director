@@ -7,7 +7,9 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 
-from director import __version__, check, contracts, knowledge
+from brain.claude import ClaudeError
+
+from director import __version__, check, contracts, direct, knowledge
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,6 +28,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--script", type=Path, required=True, help="the script of the plan")
     run.add_argument("--style", help="check by this style, not the one the plan names")
     run.add_argument("--json", action="store_true", help="print the verdict as JSON")
+    make = commands.add_parser("direct", help="turn a script into a checked shot plan")
+    make.add_argument("script", type=Path)
+    make.add_argument("--style", help="the style to direct in; default: the script's style")
+    make.add_argument("--contract", default="v1", help="the shotplan major to write (v1)")
+    make.add_argument("--out", type=Path, help="also write the plan to this file")
     styles = commands.add_parser("styles", help="list the styles of the catalogue")
     styles.add_argument("--json", action="store_true", help="print the catalogue as JSON")
     return parser
@@ -74,6 +81,39 @@ def _check(plan_path: Path, script_path: Path, style_id: str | None, as_json: bo
     return 1 if failures else 0
 
 
+def _direct(
+    script_path: Path, style_id: str | None, major: str, out: Path | None, asker: direct.Asker
+) -> int:
+    try:
+        contracts.validate_file("script", script_path)
+        script = contracts.load(script_path)
+        contract = contracts.pick({"contract": f"shotplan/{major}"}, "shotplan", "--contract")
+        style_id = style_id or script.get("style")
+        if not style_id:
+            print("director: the script names no style; give --style", file=sys.stderr)
+            return 2
+        knowledge.style(style_id)
+    except contracts.ContractError as err:
+        print(f"{err.source}: invalid", file=sys.stderr)
+        for problem in err.problems:
+            print(f"  - {problem}", file=sys.stderr)
+        return 2
+    except knowledge.KnowledgeError as err:
+        print(f"director: {err}", file=sys.stderr)
+        return 2
+    try:
+        result = direct.direct(script, style_id, asker, contract=str(contract))
+    except ClaudeError as err:
+        print(f"director: {err}", file=sys.stderr)
+        return 3
+    if out is not None:
+        out.write_text(json.dumps(result.plan, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    print(json.dumps(result.as_dict(), ensure_ascii=False, indent=2))
+    verdict = "pass" if result.ok else f"fail, {len(result.failures)} failure(s)"
+    print(f"{result.plan['id']}: {verdict} after {result.tries} answer(s)", file=sys.stderr)
+    return 0 if result.ok else 1
+
+
 def _styles(as_json: bool) -> int:
     try:
         catalogue = knowledge.styles()
@@ -88,13 +128,15 @@ def _styles(as_json: bool) -> int:
     return 0
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None, asker: direct.Asker | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "validate":
         return _validate(args.kind, args.file, args.script)
     if args.command == "check":
         return _check(args.plan, args.script, args.style, args.json)
+    if args.command == "direct":
+        return _direct(args.script, args.style, args.contract, args.out, asker or direct.claude())
     if args.command == "styles":
         return _styles(args.json)
     parser.print_help(sys.stdout)
