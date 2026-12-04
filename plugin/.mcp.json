@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "director": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/director",
+      "args": ["mcp"]
+    }
+  }
+}

@@ -15,6 +15,7 @@ requires-python = ">=3.12"
 dependencies = [
     "brain @ git+https://github.com/schemchuk/brain@31057e7833aaec5a6876eded151d5989ad889575",
     "jsonschema>=4.23",
+    "mcp>=2.3",
     "pyyaml>=6",
 ]
 

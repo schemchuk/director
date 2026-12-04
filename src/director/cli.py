@@ -4,12 +4,11 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
-from dataclasses import asdict
 from pathlib import Path
 
 from brain.claude import ClaudeError
 
-from director import __version__, check, contracts, direct, knowledge, live, resources
+from director import __version__, api, check, contracts, direct, live, resources
 
 AVOID_HELP = "keep these out of the plan, e.g. angle:overhead,pov or move:crane,orbit (repeatable)"
 
@@ -44,6 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
     styles = commands.add_parser("styles", help="list the styles of the catalogue")
     styles.add_argument("--json", action="store_true", help="print the catalogue as JSON")
     commands.add_parser("where", help="show which clone runs and whether it is the live one")
+    commands.add_parser("mcp", help="run the plugin's MCP server on stdio")
     return parser
 
 
@@ -62,47 +62,28 @@ def _validate(kind: str, file: Path, script: Path | None) -> int:
     return 0
 
 
-def _avoid(text: Sequence[str]) -> tuple[check.Rule, ...] | None:
-    """The `--avoid` rule as a tuple (empty without it); None after an error message."""
-    try:
-        rule = check.avoid_rule(text)
-    except ValueError as err:
-        print(f"director: {err}", file=sys.stderr)
-        return None
-    return () if rule is None else (rule,)
+def _report(err: api.InputError) -> int:
+    for line in err.lines():
+        print(line, file=sys.stderr)
+    return 2
 
 
 def _check(
     plan_path: Path, script_path: Path, style_id: str | None, as_json: bool, avoid: Sequence[str]
 ) -> int:
-    extra = _avoid(avoid)
-    if extra is None:
-        return 2
     try:
-        contracts.validate_file("plan", plan_path, script_path)
-        plan = contracts.load(plan_path)
-        style = knowledge.style(style_id or plan["style"])
-        rules = style.ruleset(knowledge.rules()) + list(extra)
-    except contracts.ContractError as err:
-        print(f"{err.source}: invalid", file=sys.stderr)
-        for problem in err.problems:
-            print(f"  - {problem}", file=sys.stderr)
-        return 2
-    except knowledge.KnowledgeError as err:
-        print(f"director: {err}", file=sys.stderr)
-        return 2
-    failures = check.run(plan, contracts.load(script_path), rules)
+        verdict = api.check_files(plan_path, script_path, style_id, avoid)
+    except api.InputError as err:
+        return _report(err)
     if as_json:
-        verdict = {"ok": not failures, "style": style.id, "rules": [r.id for r in rules]}
-        verdict["failures"] = [f.as_dict() for f in failures]
         print(json.dumps(verdict, ensure_ascii=False, indent=2))
-    elif failures:
-        print(f"{plan_path}: fail ({style.id})")
-        for failure in failures:
-            print(f"  - {failure}")
+    elif verdict["failures"]:
+        print(f"{plan_path}: fail ({verdict['style']})")
+        for failure in verdict["failures"]:
+            print(f"  - {check.Failure(**failure)}")
     else:
-        print(f"{plan_path}: pass ({style.id}, {len(rules)} rules)")
-    return 1 if failures else 0
+        print(f"{plan_path}: pass ({verdict['style']}, {len(verdict['rules'])} rules)")
+    return 0 if verdict["ok"] else 1
 
 
 def _direct(
@@ -113,40 +94,16 @@ def _direct(
     asker: direct.Asker,
     avoid: Sequence[str] = (),
 ) -> int:
-    extra = _avoid(avoid)
-    if extra is None:
-        return 2
     try:
-        warning = live.before_direct()
-    except live.LiveError as err:
-        print(f"director: {err}", file=sys.stderr)
-        return 2
-    if warning:
-        print(f"director: {warning}", file=sys.stderr)
-    try:
-        contracts.validate_file("script", script_path)
-        script = contracts.load(script_path)
-        contract = contracts.pick({"contract": f"shotplan/{major}"}, "shotplan", "--contract")
-        style_id = style_id or script.get("style")
-        if not style_id:
-            print("director: the script names no style; give --style", file=sys.stderr)
-            return 2
-        knowledge.style(style_id)
-    except contracts.ContractError as err:
-        print(f"{err.source}: invalid", file=sys.stderr)
-        for problem in err.problems:
-            print(f"  - {problem}", file=sys.stderr)
-        return 2
-    except knowledge.KnowledgeError as err:
-        print(f"director: {err}", file=sys.stderr)
-        return 2
-    try:
-        result = direct.direct(script, style_id, asker, contract=str(contract), extra=extra)
+        directed = api.direct_file(script_path, asker, style_id, major, avoid, out)
+    except api.InputError as err:
+        return _report(err)
     except ClaudeError as err:
         print(f"director: {err}", file=sys.stderr)
         return 3
-    if out is not None:
-        out.write_text(json.dumps(result.plan, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    if directed.warning:
+        print(f"director: {directed.warning}", file=sys.stderr)
+    result = directed.direction
     print(json.dumps(result.as_dict(), ensure_ascii=False, indent=2))
     verdict = "pass" if result.ok else f"fail, {len(result.failures)} failure(s)"
     print(f"{result.plan['id']}: {verdict} after {result.tries} answer(s)", file=sys.stderr)
@@ -155,15 +112,14 @@ def _direct(
 
 def _styles(as_json: bool) -> int:
     try:
-        catalogue = knowledge.styles()
-    except knowledge.KnowledgeError as err:
-        print(f"director: {err}", file=sys.stderr)
-        return 2
+        catalogue = api.styles()
+    except api.InputError as err:
+        return _report(err)
     if as_json:
-        print(json.dumps([asdict(s) for s in catalogue], ensure_ascii=False, indent=2))
+        print(json.dumps(catalogue, ensure_ascii=False, indent=2))
         return 0
     for style in catalogue:
-        print(f"{style.id}: {style.name}. {style.summary}")
+        print(f"{style['id']}: {style['name']}. {style['summary']}")
     return 0
 
 
@@ -196,6 +152,11 @@ def main(argv: Sequence[str] | None = None, asker: direct.Asker | None = None) -
         return _styles(args.json)
     if args.command == "where":
         return _where()
+    if args.command == "mcp":
+        from director import mcp_server  # the MCP SDK loads only for this command
+
+        mcp_server.main()
+        return 0
     parser.print_help(sys.stdout)
     return 0
 

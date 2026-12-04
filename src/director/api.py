@@ -1,0 +1,115 @@
+"""The calls behind the CLI and the MCP tools (T08): files in, results out, no printing.
+
+Bad input (an invalid file, an unknown style, a bad `avoid`, the live clone off `main`)
+raises `InputError`; the CLI turns it into exit 2, the MCP server into a tool error.
+A model failure in `direct_file` stays `brain.claude.ClaudeError` (CLI exit 3).
+"""
+
+import json
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+from director import check, contracts, direct, knowledge, live
+
+
+class InputError(Exception):
+    """Bad input: `message` heads the report, `problems` (if any) follow one per line."""
+
+    def __init__(self, message: str, problems: Sequence[str] = ()) -> None:
+        super().__init__(message)
+        self.message = message
+        self.problems = list(problems)
+
+    def lines(self) -> list[str]:
+        return [self.message, *(f"  - {p}" for p in self.problems)]
+
+
+def _contract_error(err: contracts.ContractError) -> InputError:
+    return InputError(f"{err.source}: invalid", err.problems)
+
+
+def avoid(text: Sequence[str]) -> tuple[check.Rule, ...]:
+    """The `avoid` rule of this call as a tuple (empty without it)."""
+    try:
+        rule = check.avoid_rule(text)
+    except ValueError as err:
+        raise InputError(f"director: {err}") from err
+    return () if rule is None else (rule,)
+
+
+def styles() -> list[dict[str, Any]]:
+    """The catalogue as plain data."""
+    try:
+        return [asdict(s) for s in knowledge.styles()]
+    except knowledge.KnowledgeError as err:
+        raise InputError(f"director: {err}") from err
+
+
+def check_files(
+    plan_path: Path, script_path: Path, style_id: str | None = None, avoid_text: Sequence[str] = ()
+) -> dict[str, Any]:
+    """The verdict on a plan file: ok, style, rule ids, failures."""
+    extra = avoid(avoid_text)
+    try:
+        contracts.validate_file("plan", plan_path, script_path)
+        plan = contracts.load(plan_path)
+        style = knowledge.style(style_id or plan["style"])
+        rules = style.ruleset(knowledge.rules()) + list(extra)
+    except contracts.ContractError as err:
+        raise _contract_error(err) from err
+    except knowledge.KnowledgeError as err:
+        raise InputError(f"director: {err}") from err
+    failures = check.run(plan, contracts.load(script_path), rules)
+    return {
+        "ok": not failures,
+        "style": style.id,
+        "rules": [r.id for r in rules],
+        "failures": [f.as_dict() for f in failures],
+    }
+
+
+@dataclass
+class Directed:
+    """What `direct_file` gives back: the direction and a warning from the live pull."""
+
+    direction: direct.Direction
+    warning: str | None
+
+
+def direct_file(
+    script_path: Path,
+    asker: direct.Asker,
+    style_id: str | None = None,
+    major: str = "v1",
+    avoid_text: Sequence[str] = (),
+    out: Path | None = None,
+) -> Directed:
+    """Direct a script file; write the plan to `out` if given."""
+    extra = avoid(avoid_text)
+    try:
+        warning = live.before_direct()
+    except live.LiveError as err:
+        raise InputError(f"director: {err}") from err
+    try:
+        contracts.validate_file("script", script_path)
+        script = contracts.load(script_path)
+        contract = contracts.pick({"contract": f"shotplan/{major}"}, "shotplan", "--contract")
+        style_id = style_id or script.get("style")
+        if not style_id:
+            raise InputError("director: the script names no style; give --style")
+        knowledge.style(style_id)
+    except contracts.ContractError as err:
+        raise _contract_error(err) from err
+    except knowledge.KnowledgeError as err:
+        raise InputError(f"director: {err}") from err
+    result = direct.direct(script, style_id, asker, contract=str(contract), extra=extra)
+    if out is not None:
+        out.write_text(json.dumps(result.plan, ensure_ascii=False, indent=2) + "\n", "utf-8")
+    return Directed(result, warning)
+
+
+def lessons() -> list[dict[str, Any]]:
+    """Kept lessons, newest first. None exist before T09 (lessons apply|list|rollback)."""
+    return []

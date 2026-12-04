@@ -54,6 +54,19 @@ When your lines are voiced, give each line's `length_s` (seconds, `script/v1.1`)
 voiced reel's length as `target.length_s`: the rule `line-fits` then keeps every line's
 shots at least as long as the line.
 
+## From a Claude Code session: the plugin
+
+The plugin `director` (this repo's `plugin/`, marketplace `.claude-plugin/marketplace.json`)
+gives every session on his machine the skill `direct-a-reel` and the MCP tools `direct`,
+`check`, `styles`, `lessons`. Its server runs `director mcp` from the live clone, so it
+uses the knowledge on `main`, like the CLI. Paths go to the tools as absolute paths.
+Installed for his user once:
+
+```sh
+claude plugin marketplace add ~/.local/share/director
+claude plugin install director@director
+```
+
 ## Pinning the contract major
 
 - Always pass `--contract v1` to `direct`, and keep the major your code reads in one place.
