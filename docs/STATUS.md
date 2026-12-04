@@ -22,6 +22,13 @@ Handoff for the next session (updated 2026-12-04).
   cuts, dialogue-and-reactions, silent-payoffs) in `shotplan/v1` terms, rewritten from
   DirectorSKILL and yt-script (both MIT, in `NOTICE`); `knowledge.craft()` loads them; tests
   keep each note credited, under 6000 chars, and naming only contract words in backticks.
+  T06 (PR #10, 2026-12-04): `prompts/direct.md` + `direct.schema.json` (shotplan/v1 shots,
+  flat: `claude --json-schema` refuses `$schema`/`$ref`), `director.direct`, `director direct
+  <script> [--style] [--contract v1] [--out]` (exit 0 pass, 1 fail, 2 bad input, 3 model
+  error). At most 3 answers (first + 2 rewrites), failures go back with the last plan.
+  `brain` pinned to `31057e7`; CI reads the private repo with `BRAIN_READ_TOKEN`
+  (fine-grained, Contents read-only on `schemchuk/brain`, expires 2027-12-04). Live smoke:
+  the sample passes in both styles on the first answer.
 - **Born from:** Hivewood session 2026-12-01 (reel 002 felt bland; see BRIEF.md).
 - **Skills installed in `~/.claude/skills` for this work (2026-12-01):** `cinematic-director`
   (DirectorSKILL c65ae0d, MIT) and `threejs-*` (CloudAI-X/threejs-skills 0e18186, MIT).
@@ -32,8 +39,7 @@ Handoff for the next session (updated 2026-12-04).
   Its findings come as `findings/v1` (`schema/findings.v1.json`, ADR 010, 2026-12-03).
 - **Led by the producer (2026-12-03, his word):** it directs the team and may change this
   repo; the task order follows its needs.
-- **Next step:** T06, direct: `prompts/direct.md` (style choices + all `knowledge.craft()`
-  notes) and answer schema; `director direct <script> --style <s> --contract v1` through
-  `brain.claude` (pin `brain` to a commit); check, failures back to the model, at most 3
-  rewrites. After T07, open `assembly` with its own interview (he agreed with the plan in
-  chat 2026-12-01).
+- **Next step:** T07, live clone: `~/.local/share/director` always on `main`; `director`
+  pulls (rebase) before `direct` when run from it and refuses to write off `main`;
+  `docs/consumers.md` (how a project calls the CLI and pins the contract major). After T07,
+  open `assembly` with its own interview (he agreed with the plan in chat 2026-12-01).
