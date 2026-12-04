@@ -18,6 +18,10 @@ Handoff for the next session (updated 2026-12-04).
   primitives `shot_length_range`, `cut_rhythm`, `examples/styles/`, `director styles
   [--json]`; `check` judges by the plan's `style` or `--style`. The ad's final packshot is
   guidance only, no primitive checks it yet.
+  T05 (PR #9, 2026-12-04): six notes in `knowledge/craft/` (hooks, shot-list, vertical-frame,
+  cuts, dialogue-and-reactions, silent-payoffs) in `shotplan/v1` terms, rewritten from
+  DirectorSKILL and yt-script (both MIT, in `NOTICE`); `knowledge.craft()` loads them; tests
+  keep each note credited, under 6000 chars, and naming only contract words in backticks.
 - **Born from:** Hivewood session 2026-12-01 (reel 002 felt bland; see BRIEF.md).
 - **Skills installed in `~/.claude/skills` for this work (2026-12-01):** `cinematic-director`
   (DirectorSKILL c65ae0d, MIT) and `threejs-*` (CloudAI-X/threejs-skills 0e18186, MIT).
@@ -28,7 +32,8 @@ Handoff for the next session (updated 2026-12-04).
   Its findings come as `findings/v1` (`schema/findings.v1.json`, ADR 010, 2026-12-03).
 - **Led by the producer (2026-12-03, his word):** it directs the team and may change this
   repo; the task order follows its needs.
-- **Next step:** T05, craft knowledge: `knowledge/craft/*.md` rewritten from DirectorSKILL,
-  hooks, reaction shots, silent payoffs; openings from `yt-script`, shot lists from
-  `cinematic-director` (MIT, credited in `NOTICE`); no consumer's world. After T07, open `assembly`
-  with its own interview (he agreed with the plan in chat 2026-12-01).
+- **Next step:** T06, direct: `prompts/direct.md` (style choices + all `knowledge.craft()`
+  notes) and answer schema; `director direct <script> --style <s> --contract v1` through
+  `brain.claude` (pin `brain` to a commit); check, failures back to the model, at most 3
+  rewrites. After T07, open `assembly` with its own interview (he agreed with the plan in
+  chat 2026-12-01).
