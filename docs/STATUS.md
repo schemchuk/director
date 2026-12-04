@@ -51,13 +51,15 @@ Handoff for the next session (updated 2026-12-04).
 - **Assembly gates 1-4 closed** (2026-12-04, `schemchuk/assembly`, public, tasks T01-T11);
   its T11 (reel 002) waits for our T15. Its 2D v1 fails `overhead`, `pov`, `crane`, `orbit`
   (`assembly capabilities --json`, its ADR 005).
-- **Next step (his word 2026-12-04, from this folder, new window):**
-  1. A Hivewood task, by Hivewood's gates (task in its `docs/03-tasks.md`, his "так", PR):
-     `hivewood script <episode>` writes `script/v1` from `episodes/<id>/episode.yaml`:
-     lines verbatim, beats and silent actions (the payoff) from `hook`, `situation`,
-     `loop`; the words of his world are Hivewood's, not the director's. Work in a git
-     worktree of Hivewood from `origin/main` (its live checkout runs the service, commits
-     content on `main` unpushed: never branch or edit there). Not the factory.
-  2. T15 here: `direct` reel 002 in both styles, `check` the old one-frame plan,
-     `docs/acceptance.md` (no hero names). Keep plans off the moves assembly's 2D v1
-     cannot render (above), a small change inside T15.
+- **Hivewood T29 done** (2026-12-04, schemchuk/hivewood#46): `hivewood beats <episode>`
+  writes `out/<id>/script.v1.json`; 002 valid on the first answer.
+- **T15 (2026-12-04, PR feat/T15-acceptance):** `--avoid field:values` on `direct` and
+  `check` (primitive `avoid`, added per call, not a rule file). `docs/acceptance.md`: both
+  styles pass on the first answer, the old one-frame plan fails 12 times; AC1-AC3 hold by
+  the rules, AC4 and AC5 open. **Found:** line shots are about half the voiced lines (the
+  script carries only the 14 s estimate; the reel runs 17.5 s), so assembly would fail both
+  plans on stretch.
+- **Next step:** his word on the timing fix (acceptance.md, "Timing"): `script/v1.1` line
+  `length_s` + rule `line-fits` here, Hivewood's `beats` fills it from its timeline; then
+  002 again from the live clone as AC4. Hivewood work goes in a git worktree from its
+  `origin/main`, never in its live checkout (it runs the service, content commits on `main`).

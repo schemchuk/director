@@ -197,3 +197,45 @@ def test_cli_direct_reports_a_model_error(
     script = _write(tmp_path, "script.json", _sample("script.v1.json"))
     assert main(["direct", str(script)], asker=Broken()) == 3
     assert "boom" in capsys.readouterr().err
+
+
+# --- T15: `--avoid`, what the caller's engine cannot render --------------------------------
+
+
+def test_avoid_rule_reads_fields_and_values() -> None:
+    from director import check
+
+    rule = check.avoid_rule(["angle:overhead,pov", "move:crane", "move: orbit"])
+    assert rule is not None
+    assert rule.params == {"values": {"angle": ["overhead", "pov"], "move": ["crane", "orbit"]}}
+    assert "overhead" in rule.reason
+    assert check.avoid_rule([]) is None
+    with pytest.raises(ValueError, match="field one of"):
+        check.avoid_rule(["lens:wide"])
+
+
+def test_avoided_value_fails_and_goes_back() -> None:
+    from director import check
+
+    rule = check.avoid_rule(["angle:high"])
+    assert rule is not None
+    fake = Fake(GOOD, GOOD, GOOD)
+    result = direct.direct(
+        _sample("script.v1.json"), "lively-comedy", fake, now=lambda: NOW, extra=(rule,)
+    )
+    assert not result.ok and result.tries == 3
+    assert [f.rule for f in result.failures] == ["avoid"]
+    assert result.failures[0].shot == "s1"
+    assert "angle high" in fake.tasks[0] and "angle high is not rendered" in fake.tasks[1]
+
+
+def test_cli_avoid_on_direct_and_check(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    script = _write(tmp_path, "script.json", _sample("script.v1.json"))
+    out = tmp_path / "plan.json"
+    assert (
+        main(["direct", str(script), "--out", str(out), "--avoid", "move:orbit"], asker=Fake(GOOD))
+        == 0
+    )
+    assert main(["check", str(out), "--script", str(script), "--avoid", "move:push_in"]) == 1
+    assert "move push_in is not rendered" in capsys.readouterr().out
+    assert main(["check", str(out), "--script", str(script), "--avoid", "lens"]) == 2

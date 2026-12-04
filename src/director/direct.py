@@ -141,10 +141,12 @@ def direct(
     contract: str = "shotplan/v1",
     tries: int = MAX_TRIES,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    extra: tuple[Rule, ...] = (),
 ) -> Direction:
-    """Direct a valid script in a style: ask, judge, ask again with the failures."""
+    """Direct a valid script in a style: ask, judge, ask again with the failures.
+    `extra`: rules of this call only, such as the caller's `avoid`."""
     style = knowledge.style(style_id)
-    rules = style.ruleset(knowledge.rules())
+    rules = style.ruleset(knowledge.rules()) + list(extra)
     notes = knowledge.craft()
     last: tuple[Doc, list[Failure]] | None = None
     history: list[list[Failure]] = []

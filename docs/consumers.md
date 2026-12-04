@@ -42,9 +42,13 @@ Relative paths are read from the folder the project calls from.
 | Command | Out | Exit |
 |---------|-----|------|
 | `validate script\|plan\|findings <file> [--script s]` | `ok` line | 0 ok, 1 invalid |
-| `direct <script> [--style] [--contract v1] [--out plan]` | JSON on stdout: plan, ok, failures, tries | 0 pass, 1 plan fails the rules, 2 bad input or live clone off `main`, 3 model error |
-| `check <plan> --script <s> [--style] [--json]` | verdict | 0 pass, 1 fail, 2 invalid |
+| `direct <script> [--style] [--contract v1] [--out plan] [--avoid field:values]` | JSON on stdout: plan, ok, failures, tries | 0 pass, 1 plan fails the rules, 2 bad input or live clone off `main`, 3 model error |
+| `check <plan> --script <s> [--style] [--json] [--avoid field:values]` | verdict | 0 pass, 1 fail, 2 invalid |
 | `styles [--json]` | the style catalogue | 0 |
+
+`--avoid` (repeatable) names what your engine cannot render: `size`, `angle`, `move` or
+`transition` values, e.g. `--avoid angle:overhead,pov --avoid move:crane,orbit`. The model
+is told, and a plan still using one fails the rule `avoid` by shot id.
 
 ## Pinning the contract major
 
