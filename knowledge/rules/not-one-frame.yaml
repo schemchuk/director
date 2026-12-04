@@ -1,0 +1,7 @@
+# Spec F2: not the whole reel in one fixed frame.
+primitive: min_shots
+params:
+  count: 3
+reason: >-
+  A reel held in one fixed frame is flat: the eye has nowhere new to go. Cut to new
+  framings at least a few times.

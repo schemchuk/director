@@ -36,7 +36,7 @@ already proved (the `claude -p` runner, the Telegram client, the data clone, the
    about moments in the consumers' videos, joined to plans by plan id in learning.
 2. **Knowledge as plain files** (ADR 001): `knowledge/rules/*.yaml`, `knowledge/styles/*.yaml`,
    `knowledge/craft/*.md` (direction craft rewritten from DirectorSKILL, credited), each
-   rule and style with `examples/<name>/{pass,fail}/*.json`. Nothing about any consumer's
+   rule and style with `examples/rules/<name>/{pass,fail}/*.json` (styles alike). Nothing about any consumer's
    heroes or world.
 3. **One Python core** (ADR 003): package `director` with `contracts`, `knowledge`, `direct`,
    `check`, `learn`, `skills`, `bot`, one CLI `director`. Model runs go through the brain's
