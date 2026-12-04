@@ -1,6 +1,6 @@
 # 03 — Tasks
 
-Status: draft, waiting for his "так" (gate 4). Source: `docs/02-architecture.md`, ADRs 001-009.
+Status: approved ("так" 2026-12-04, gate 4 closed; H2 given the same day). Source: `docs/02-architecture.md`, ADRs 001-009.
 One task = one branch `feat/<id>-<slug>` = one PR under ~400 changed non-test lines.
 Tests never call Claude, Telegram or the web: fake runners and recorded answers.
 Spec acceptance criteria are marked AC1..AC10. The schema `findings/v1` is already in
@@ -10,6 +10,9 @@ Spec acceptance criteria are marked AC1..AC10. The schema `findings/v1` is alrea
 
 T01 -> T02 -> T03 -> T04 -> T05 -> T06 -> T07 -> T08 -> T09 -> T10 -> T11 -> T12 -> T13 -> T14 -> T15.
 H1 (bot token) is needed before T12. `assembly` starts its own interview after T07.
+Checked against the producer's needs (its `docs/03-tasks.md`, "What the producer needs",
+2026-12-04): T01-T06 first (plans for Hivewood reels), web learning (T10) after them; T11
+reads the same `stats/v1` files as the producer.
 
 ## Tasks
 
@@ -23,12 +26,15 @@ H1 (bot token) is needed before T12. `assembly` starts its own interview after T
 ### T02 — Contracts `script/v1` and `shotplan/v1` (ADR 002)
 - `schema/script.v1.json`, `schema/shotplan.v1.json`; `director.contracts`: load, validate,
   pick by major; a generic sample script and plan (no consumer's heroes).
+- Beat, shot and plan ids are the ones `stats/v1` timelines carry (producer ADR 011), so
+  numbers join to a plan without names or lines.
 - `director validate script|plan <file>`.
 - **Tests:** samples pass; missing ids, a shot pointing at an unknown line, a wrong major
   fail with a clear message.
 
 ### T03 — Check engine and the first rules (ADR 004)
-- Primitives `min_shots`, `line_has_shot`, `payoff_has_shot`, `total_length`; rules in
+- Primitives `min_shots`, `line_has_shot`, `payoff_has_shot`, `total_length`,
+  `hook_first` (the first shot shows the hook beat and starts at 0 s); rules in
   `knowledge/rules/*.yaml`; examples `examples/rules/<rule>/{pass,fail}/`.
 - `director check <plan> --script <script>`: pass/fail, per failure rule, shot, why.
 - **Tests:** every rule's pass examples pass and fail examples fail; a one-frame dialogue
@@ -44,7 +50,8 @@ H1 (bot token) is needed before T12. `assembly` starts its own interview after T
 ### T05 — Craft knowledge
 - `knowledge/craft/*.md`: direction craft for short vertical cartoons, rewritten from
   DirectorSKILL (credited in `NOTICE`), plus notes on hooks, reaction shots and silent
-  payoffs. Only what the direct prompt needs; no consumer's world.
+  payoffs. Opening guidance from `yt-script` and shot-list guidance from
+  `cinematic-director` (both MIT, text only, credited), as the producer's team plan asks. Only what the direct prompt needs; no consumer's world.
 - **Done when:** each file is linked from the direct prompt in T06; leak guard passes.
 
 ### T06 — Direct: script to checked plan (spec F1, F2)
@@ -82,8 +89,8 @@ H1 (bot token) is needed before T12. `assembly` starts its own interview after T
   with sources and rollback commands.
 
 ### T11 — Learn from platform numbers (spec F5, F6)
-- Reader for consumers' stats (first: Hivewood's stats files, path from `consumers.toml`),
-  joined to plans by plan id; no lesson below 10 reels per style; numbers summary goes into
+- Reader for `stats/v1` and `v1.1` files (schema copied from the producer, pinned like
+  `findings/v1`; paths from the producer's `config/projects.toml`), joined to plans by plan id; no lesson below 10 reels per style; numbers summary goes into
   the learn prompt.
 - Also reads the producer's `findings/v1` files (ADR 010, `schema/findings.v1.json`,
   added 2026-12-03): each finding is a candidate for a lesson, joined to its plan by id.
@@ -112,7 +119,8 @@ H1 (bot token) is needed before T12. `assembly` starts its own interview after T
 ### T15 — Acceptance on Hivewood reel 002
 - From Hivewood's side (its own task there): its 002 script as `script/v1`, kept in
   Hivewood. Here: run `direct` in both styles and `check` on the old one-frame plan;
-  record the result in `docs/acceptance.md` (no hero names in this repo).
+  record the result in `docs/acceptance.md` (no hero names in this repo). Hivewood's
+  `stats/v1` export fills its plan id field from the plan (its task).
 - **Done when:** AC1, AC2, AC3, AC4, AC5 hold; the result is in the doc.
 
 ## His steps
