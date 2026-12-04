@@ -232,6 +232,42 @@ def cut_rhythm(
     return problems
 
 
+AVOIDABLE = ("size", "angle", "move", "transition")
+
+
+@primitive
+def avoid(plan: Doc, script: Doc, *, values: dict[str, list[str]] | None = None) -> list[Problem]:
+    """No shot asks for what the caller's engine cannot render: `values` maps a shot field
+    (`size`, `angle`, `move`, `transition`) to the values to keep out of the plan."""
+    problems = []
+    for shot in plan["shots"]:
+        for field, banned in (values or {}).items():
+            if shot.get(field) in banned:
+                problems.append(
+                    Problem(shot["id"], f"{field} {shot[field]} is not rendered by the engine")
+                )
+    return problems
+
+
+def avoid_rule(text: Iterable[str]) -> Rule | None:
+    """The rule of `--avoid field:value,value ...` (several allowed); None when empty.
+    Raises ValueError on an unknown field."""
+    values: dict[str, list[str]] = {}
+    for item in text:
+        field, sep, listed = item.partition(":")
+        field = field.strip()
+        if not sep or field not in AVOIDABLE:
+            raise ValueError(
+                f"--avoid {item!r}: give <field>:<value>,..., field one of {', '.join(AVOIDABLE)}"
+            )
+        values.setdefault(field, []).extend(v.strip() for v in listed.split(",") if v.strip())
+    if not values:
+        return None
+    named = "; ".join(f"{f} {', '.join(v)}" for f, v in values.items())
+    reason = f"The engine that renders this plan cannot do: {named}. Never use them."
+    return Rule("avoid", "avoid", {"values": values}, reason)
+
+
 def run(plan: Doc, script: Doc, rules: Iterable[Rule]) -> list[Failure]:
     """Check a valid plan against its valid script. No failures means pass."""
     failures = []

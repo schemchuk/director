@@ -11,6 +11,8 @@ from brain.claude import ClaudeError
 
 from director import __version__, check, contracts, direct, knowledge, live, resources
 
+AVOID_HELP = "keep these out of the plan, e.g. angle:overhead,pov or move:crane,orbit (repeatable)"
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -28,11 +30,17 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--script", type=Path, required=True, help="the script of the plan")
     run.add_argument("--style", help="check by this style, not the one the plan names")
     run.add_argument("--json", action="store_true", help="print the verdict as JSON")
+    run.add_argument(
+        "--avoid", action="append", default=[], metavar="FIELD:VALUES", help=AVOID_HELP
+    )
     make = commands.add_parser("direct", help="turn a script into a checked shot plan")
     make.add_argument("script", type=Path)
     make.add_argument("--style", help="the style to direct in; default: the script's style")
     make.add_argument("--contract", default="v1", help="the shotplan major to write (v1)")
     make.add_argument("--out", type=Path, help="also write the plan to this file")
+    make.add_argument(
+        "--avoid", action="append", default=[], metavar="FIELD:VALUES", help=AVOID_HELP
+    )
     styles = commands.add_parser("styles", help="list the styles of the catalogue")
     styles.add_argument("--json", action="store_true", help="print the catalogue as JSON")
     commands.add_parser("where", help="show which clone runs and whether it is the live one")
@@ -54,12 +62,27 @@ def _validate(kind: str, file: Path, script: Path | None) -> int:
     return 0
 
 
-def _check(plan_path: Path, script_path: Path, style_id: str | None, as_json: bool) -> int:
+def _avoid(text: Sequence[str]) -> tuple[check.Rule, ...] | None:
+    """The `--avoid` rule as a tuple (empty without it); None after an error message."""
+    try:
+        rule = check.avoid_rule(text)
+    except ValueError as err:
+        print(f"director: {err}", file=sys.stderr)
+        return None
+    return () if rule is None else (rule,)
+
+
+def _check(
+    plan_path: Path, script_path: Path, style_id: str | None, as_json: bool, avoid: Sequence[str]
+) -> int:
+    extra = _avoid(avoid)
+    if extra is None:
+        return 2
     try:
         contracts.validate_file("plan", plan_path, script_path)
         plan = contracts.load(plan_path)
         style = knowledge.style(style_id or plan["style"])
-        rules = style.ruleset(knowledge.rules())
+        rules = style.ruleset(knowledge.rules()) + list(extra)
     except contracts.ContractError as err:
         print(f"{err.source}: invalid", file=sys.stderr)
         for problem in err.problems:
@@ -83,8 +106,16 @@ def _check(plan_path: Path, script_path: Path, style_id: str | None, as_json: bo
 
 
 def _direct(
-    script_path: Path, style_id: str | None, major: str, out: Path | None, asker: direct.Asker
+    script_path: Path,
+    style_id: str | None,
+    major: str,
+    out: Path | None,
+    asker: direct.Asker,
+    avoid: Sequence[str] = (),
 ) -> int:
+    extra = _avoid(avoid)
+    if extra is None:
+        return 2
     try:
         warning = live.before_direct()
     except live.LiveError as err:
@@ -110,7 +141,7 @@ def _direct(
         print(f"director: {err}", file=sys.stderr)
         return 2
     try:
-        result = direct.direct(script, style_id, asker, contract=str(contract))
+        result = direct.direct(script, style_id, asker, contract=str(contract), extra=extra)
     except ClaudeError as err:
         print(f"director: {err}", file=sys.stderr)
         return 3
@@ -156,9 +187,11 @@ def main(argv: Sequence[str] | None = None, asker: direct.Asker | None = None) -
     if args.command == "validate":
         return _validate(args.kind, args.file, args.script)
     if args.command == "check":
-        return _check(args.plan, args.script, args.style, args.json)
+        return _check(args.plan, args.script, args.style, args.json, args.avoid)
     if args.command == "direct":
-        return _direct(args.script, args.style, args.contract, args.out, asker or direct.claude())
+        return _direct(
+            args.script, args.style, args.contract, args.out, asker or direct.claude(), args.avoid
+        )
     if args.command == "styles":
         return _styles(args.json)
     if args.command == "where":

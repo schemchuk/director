@@ -51,6 +51,8 @@ uv run director direct schema/samples/script.v1.json --style lively-comedy --out
 
 `uv sync` needs read access to the private `schemchuk/brain` repo (the runner, ADR 003).
 `director direct` calls `claude -p` on the subscription; tests use a fake runner.
+`--avoid angle:overhead,pov --avoid move:crane,orbit` (on `direct` and `check`) keeps what
+the caller's engine cannot render out of the plan.
 
 ## License
 
