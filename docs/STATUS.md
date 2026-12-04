@@ -70,7 +70,16 @@ Handoff for the next session (updated 2026-12-04).
   Installed for his user (`claude plugin marketplace add ~/.local/share/director`,
   `claude plugin install director@director`); a `claude -p` session in another folder
   listed both styles through the tool.
-- **Next step:** assembly's T04/T11 take the plans (AC5); here T09 (lessons), then T10-T11,
-  in the producer's order. Plans for 002 are not kept here: the consumer makes them again with
-  `hivewood beats` + `director direct --avoid angle:overhead,pov --avoid move:crane,orbit`.
+- **T09 (PR #16, 2026-12-04):** `director lessons apply|list|rollback` (`director.lessons`):
+  clean `main` only, pull, knowledge check + `pytest`, kept = one commit `feat(lesson): ...`
+  with `Lesson-Id`/`Lesson-Source` trailers, pushed; dropped = restored and logged in
+  `.git/director/dropped.jsonl`; paths outside `knowledge/`, `examples/` refused; a rule or
+  style written needs its own pass and fail example. MCP `lessons` lists kept ones. Tests no
+  longer pin seed knowledge values (a lesson would be judged by a suite that forbids it).
+  Live check in a scratch clone: kept + pushed, dropped, refused, rolled back. No real
+  lesson applied yet.
+- **Next step:** assembly's T04/T11 take the plans (AC5); here T10 (learn from the web:
+  candidate lessons through `lessons.apply`, report), then T11, in the producer's order.
+  Plans for 002 are not kept here: the consumer makes them again with `hivewood beats` +
+  `director direct --avoid angle:overhead,pov --avoid move:crane,orbit`.
   Hivewood work goes in a git worktree from its `origin/main`, never in its live checkout.
