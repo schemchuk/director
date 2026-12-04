@@ -1,0 +1,43 @@
+# director
+
+The director of a small AI video studio. It takes a script and returns a **shot plan**: which
+shot shows which line or beat, how long, how big, how the camera moves, where the silent payoff
+lands. The plan is a versioned, engine-agnostic contract (`shotplan/v1`), written in stage and
+camera terms rather than pixels, so the same plan can drive 2D Remotion today, 3D later, or a
+paid video model one day. The director renders nothing.
+
+## Why
+
+The first reel of a consumer project was all dialogue in one fixed frame: no line had its own
+shot and the payoff was never shown. Direction has to be a craft of its own, checked by rules,
+and it has to get better over time: from the web, from platform numbers and from the
+producer's findings, each lesson tested and reversible.
+
+## How it works
+
+- **direct:** a model writes the plan from the script and a style (`brain.claude`, headless
+  `claude -p`, within a subscription, no paid APIs).
+- **check:** deterministic rules (minimum shots, every line has a shot, the payoff is shown,
+  pace per style) pass or fail a plan with reasons; failures go back to the model.
+- **learn:** lessons change only `knowledge/` and `examples/`, run the whole test suite, and
+  are kept as one commit or dropped.
+
+Design: [docs/01-spec.md](docs/01-spec.md), [docs/02-architecture.md](docs/02-architecture.md),
+decisions in [docs/decisions/](docs/decisions/), tasks in [docs/03-tasks.md](docs/03-tasks.md).
+
+## Status
+
+Under construction: skeleton and CI (T01). See [docs/STATUS.md](docs/STATUS.md).
+
+## Develop
+
+```sh
+uv sync
+uv run pre-commit install
+uv run pytest
+uv run director --version
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE). Third-party knowledge is credited in [NOTICE](NOTICE).
