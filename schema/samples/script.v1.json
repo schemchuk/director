@@ -1,5 +1,5 @@
 {
-  "contract": "script/v1",
+  "contract": "script/v1.1",
   "id": "sample-001",
   "title": "The last slice",
   "language": "en",
@@ -17,8 +17,8 @@
       "role": "hook",
       "summary": "One slice of cake left; both reach for it.",
       "events": [
-        { "kind": "line", "id": "l1", "speaker": "a", "text": "That slice is mine. I bought the cake." },
-        { "kind": "line", "id": "l2", "speaker": "b", "text": "And I baked it, so it is mine." }
+        { "kind": "line", "id": "l1", "speaker": "a", "text": "That slice is mine. I bought the cake.", "length_s": 2.2 },
+        { "kind": "line", "id": "l2", "speaker": "b", "text": "And I baked it, so it is mine.", "length_s": 2.3 }
       ]
     },
     {
@@ -26,7 +26,7 @@
       "role": "build",
       "summary": "They argue louder, faces close.",
       "events": [
-        { "kind": "line", "id": "l3", "speaker": "a", "text": "Rock, paper, scissors?", "delivery": "deadly serious" }
+        { "kind": "line", "id": "l3", "speaker": "a", "text": "Rock, paper, scissors?", "delivery": "deadly serious", "length_s": 2.0 }
       ]
     },
     {

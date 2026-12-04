@@ -120,6 +120,29 @@ def payoff_has_shot(plan: Doc, script: Doc, *, silent: bool = True) -> list[Prob
 
 
 @primitive
+def line_fits(plan: Doc, script: Doc, *, tolerance: float = 0.1) -> list[Problem]:
+    """The shots carrying a line with `length_s` run at least that long, less `tolerance`
+    (a share of the line). Lines without a length are not judged."""
+    problems = []
+    for line in _events(script, "line"):
+        need = line.get("length_s")
+        if need is None:
+            continue
+        carrying = [s for s in plan["shots"] if line["id"] in s.get("line_ids", [])]
+        if not carrying:
+            continue  # line-has-shot names it
+        got = sum(s["length_s"] for s in carrying)
+        if got < need * (1 - tolerance):
+            problems.append(
+                Problem(
+                    carrying[0]["id"],
+                    f"line {line['id']} takes {need:g} s to say; its shot(s) run {got:g} s",
+                )
+            )
+    return problems
+
+
+@primitive
 def total_length(
     plan: Doc, script: Doc, *, tolerance: float = 0.1, gap_s: float = 0.05
 ) -> list[Problem]:

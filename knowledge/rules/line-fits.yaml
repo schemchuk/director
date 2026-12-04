@@ -1,0 +1,8 @@
+# A voiced line is heard in full: the shots carrying it run at least as long as the line.
+primitive: line_fits
+params:
+  tolerance: 0.1
+reason: >-
+  A shot cut before its line ends chops the line or forces the edit to stretch the shot.
+  When the script gives a line's `length_s`, the shots carrying that line run at least that
+  long (within the tolerance, a share of the line).
