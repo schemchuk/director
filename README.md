@@ -28,10 +28,10 @@ decisions in [docs/decisions/](docs/decisions/), tasks in [docs/03-tasks.md](doc
 ## Status
 
 Under construction: skeleton and CI (T01), contracts `script/v1` and `shotplan/v1` (T02),
-check engine and the first rules (T03), styles catalogue (T04). Schemas and generic samples are
-in [schema/](schema/); rules in [knowledge/rules/](knowledge/rules/) and styles in
-[knowledge/styles/](knowledge/styles/), each with pass and fail examples in
-[examples/](examples/). A plan is checked by the base rules plus those of its style. See [docs/STATUS.md](docs/STATUS.md).
+check engine and the first rules (T03), styles catalogue (T04), craft knowledge (T05). Schemas
+and generic samples are in [schema/](schema/); rules in [knowledge/rules/](knowledge/rules/) and
+styles in [knowledge/styles/](knowledge/styles/), each with pass and fail examples in
+[examples/](examples/); direction craft for the model in [knowledge/craft/](knowledge/craft/). A plan is checked by the base rules plus those of its style. See [docs/STATUS.md](docs/STATUS.md).
 
 ## Develop
 
