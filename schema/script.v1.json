@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/schemchuk/director/schema/script.v1.json",
+  "title": "script/v1",
+  "description": "The script of one reel a consumer sends to the director (ADR 002). Beats hold lines and silent actions, each with an id; a shot plan points at them by id. The consumer's cast and world come in with the script and are never kept by the director. A new optional field is a new minor (script/v1.N) only when old readers can skip it; anything else is script/v2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "id", "target", "cast", "beats"],
+  "properties": {
+    "contract": {
+      "description": "Contract name and major (an optional minor after a dot). Readers pick the schema by the major and refuse an unknown one.",
+      "type": "string",
+      "pattern": "^script/v1(\\.[0-9]+)?$"
+    },
+    "id": {
+      "description": "The consumer's id of this script, for example its episode id.",
+      "$ref": "#/$defs/id"
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "language": {
+      "description": "Language of the lines, BCP 47 (uk, en, ...).",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "style": {
+      "description": "The consumer's default style for this reel; the caller may ask for another.",
+      "$ref": "#/$defs/id"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["length_s", "format"],
+      "properties": {
+        "length_s": { "type": "number", "exclusiveMinimum": 0 },
+        "format": { "$ref": "#/$defs/format" }
+      }
+    },
+    "context": {
+      "description": "The world and look the consumer passes in, in a few sentences. Used for this plan only.",
+      "type": "string",
+      "maxLength": 2000
+    },
+    "cast": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "description": { "type": "string", "maxLength": 500 }
+        }
+      }
+    },
+    "beats": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/beat" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "format": {
+      "description": "Frame shape. Vertical 9:16 for now; the field leaves room for others.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aspect"],
+      "properties": {
+        "aspect": { "type": "string", "pattern": "^[0-9]+:[0-9]+$" }
+      }
+    },
+    "beat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "summary", "events"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "role": {
+          "description": "What the beat does in the reel. The check uses `hook` and `payoff`.",
+          "type": "string",
+          "enum": ["hook", "setup", "build", "turn", "payoff", "button"]
+        },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "oneOf": [{ "$ref": "#/$defs/line" }, { "$ref": "#/$defs/action" }] }
+        }
+      }
+    },
+    "line": {
+      "description": "A spoken line.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "speaker", "text"],
+      "properties": {
+        "kind": { "const": "line" },
+        "id": { "$ref": "#/$defs/id" },
+        "speaker": { "description": "A cast id.", "$ref": "#/$defs/id" },
+        "text": { "type": "string", "minLength": 1 },
+        "delivery": { "description": "How it is said.", "type": "string", "maxLength": 200 }
+      }
+    },
+    "action": {
+      "description": "Something shown without words. A silent payoff has `payoff: true` and must get its own shot.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "text"],
+      "properties": {
+        "kind": { "const": "action" },
+        "id": { "$ref": "#/$defs/id" },
+        "who": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "text": { "type": "string", "minLength": 1 },
+        "payoff": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}

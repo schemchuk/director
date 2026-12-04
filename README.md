@@ -27,7 +27,8 @@ decisions in [docs/decisions/](docs/decisions/), tasks in [docs/03-tasks.md](doc
 
 ## Status
 
-Under construction: skeleton and CI (T01). See [docs/STATUS.md](docs/STATUS.md).
+Under construction: skeleton and CI (T01), contracts `script/v1` and `shotplan/v1` (T02).
+Schemas and generic samples are in [schema/](schema/). See [docs/STATUS.md](docs/STATUS.md).
 
 ## Develop
 
@@ -36,6 +37,7 @@ uv sync
 uv run pre-commit install
 uv run pytest
 uv run director --version
+uv run director validate plan schema/samples/shotplan.v1.json --script schema/samples/script.v1.json
 ```
 
 ## License
