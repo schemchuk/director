@@ -64,7 +64,13 @@ Handoff for the next session (updated 2026-12-04).
   the live clone: both styles pass on the first answer, line shots 92-100% of the voiced
   lines; AC1-AC4 hold (`docs/acceptance.md`), AC5 waits for assembly. Live pull now under a
   lock (parallel `direct` calls).
-- **Next step:** assembly's T04/T11 take the plans (AC5); then T08-T11 here, in the
-  producer's order. Plans for 002 are not kept here: the consumer makes them again with
+- **T08 (PR #15, 2026-12-04):** plugin `director` (`plugin/`, marketplace in the repo root):
+  skill `direct-a-reel`, MCP tools `direct`, `check`, `styles`, `lessons` (empty until
+  T09) over `director.api` (shared with the CLI), `director mcp` from the live clone.
+  Installed for his user (`claude plugin marketplace add ~/.local/share/director`,
+  `claude plugin install director@director`); a `claude -p` session in another folder
+  listed both styles through the tool.
+- **Next step:** assembly's T04/T11 take the plans (AC5); here T09 (lessons), then T10-T11,
+  in the producer's order. Plans for 002 are not kept here: the consumer makes them again with
   `hivewood beats` + `director direct --avoid angle:overhead,pov --avoid move:crane,orbit`.
   Hivewood work goes in a git worktree from its `origin/main`, never in its live checkout.
