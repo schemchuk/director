@@ -1,0 +1,12 @@
+{
+  "name": "director",
+  "description": "The studio's director: the director plugin from this repo",
+  "owner": { "name": "Volodymyr Shemchuk" },
+  "plugins": [
+    {
+      "name": "director",
+      "description": "Script in, checked shot plan out: a skill and MCP tools direct, check, styles, lessons.",
+      "source": "./plugin"
+    }
+  ]
+}

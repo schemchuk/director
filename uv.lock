@@ -314,6 +314,7 @@ source = { editable = "." }
 dependencies = [
     { name = "brain" },
     { name = "jsonschema" },
+    { name = "mcp" },
     { name = "pyyaml" },
 ]
 
@@ -331,6 +332,7 @@ dev = [
 requires-dist = [
     { name = "brain", git = "https://github.com/schemchuk/brain?rev=31057e7833aaec5a6876eded151d5989ad889575" },
     { name = "jsonschema", specifier = ">=4.23" },
+    { name = "mcp", specifier = ">=2.3" },
     { name = "pyyaml", specifier = ">=6" },
 ]
 

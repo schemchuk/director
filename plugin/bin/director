@@ -1,0 +1,5 @@
+#!/bin/sh
+# The director CLI from the live clone (ADR 005). DIRECTOR_ROOT picks another clone (tests).
+# `--project` keeps the caller's folder as the working directory, so relative paths work.
+root="${DIRECTOR_ROOT:-$HOME/.local/share/director}"
+exec uv run --project "$root" --quiet director "$@"
