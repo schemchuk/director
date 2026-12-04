@@ -1,0 +1,161 @@
+{
+  "title": "direct answer",
+  "description": "The model's answer to the direct job: the shots of a shotplan/v1, in order. The director adds the plan's contract, id, script_id, style, length and format. A shot here is shotplan/v1's shot without `cost`, ids written out in place, since `claude --json-schema` refuses schema keywords that point elsewhere (a test keeps them equal).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "shots"
+  ],
+  "properties": {
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "beat_id",
+          "start_s",
+          "length_s",
+          "size",
+          "angle",
+          "move",
+          "frame",
+          "action"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+          },
+          "beat_id": {
+            "description": "The script beat this shot belongs to.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+          },
+          "start_s": {
+            "type": "number",
+            "minimum": 0
+          },
+          "length_s": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "extreme_wide",
+              "wide",
+              "full",
+              "medium",
+              "medium_close",
+              "close",
+              "extreme_close",
+              "insert"
+            ]
+          },
+          "angle": {
+            "type": "string",
+            "enum": [
+              "eye",
+              "high",
+              "low",
+              "overhead",
+              "dutch",
+              "pov",
+              "over_shoulder"
+            ]
+          },
+          "move": {
+            "type": "string",
+            "enum": [
+              "static",
+              "pan",
+              "tilt",
+              "push_in",
+              "pull_out",
+              "dolly",
+              "truck",
+              "crane",
+              "orbit",
+              "handheld",
+              "whip_pan",
+              "zoom"
+            ]
+          },
+          "frame": {
+            "description": "Who is in frame and where.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "who",
+                "where"
+              ],
+              "properties": {
+                "who": {
+                  "description": "A cast id of the script.",
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+                },
+                "where": {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "center",
+                    "right",
+                    "foreground",
+                    "background",
+                    "off_screen"
+                  ]
+                }
+              }
+            }
+          },
+          "action": {
+            "description": "What happens in the shot.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "line_ids": {
+            "description": "Lines spoken in this shot, by id.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            }
+          },
+          "action_ids": {
+            "description": "Silent actions of the script shown in this shot, by id.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+            }
+          },
+          "sound": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "transition": {
+            "description": "How this shot passes into the next one.",
+            "type": "string",
+            "enum": [
+              "cut",
+              "match_cut",
+              "smash_cut",
+              "jump_cut",
+              "whip",
+              "dissolve",
+              "fade",
+              "end"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

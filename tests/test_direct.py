@@ -1,0 +1,199 @@
+"""T06: direct a script through a fake runner; CI never calls Claude."""
+
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+from brain.claude import Claude, ClaudeError, Job, Run
+
+from director import direct, knowledge
+from director.cli import main
+from director.resources import data_dir
+
+SAMPLES = data_dir("schema") / "samples"
+NOW = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
+
+
+def _sample(name: str) -> Any:
+    return json.loads((SAMPLES / name).read_text(encoding="utf-8"))
+
+
+GOOD = {"shots": _sample("shotplan.v1.json")["shots"]}
+# The whole reel in one fixed frame: the shape of the bland reel (AC2).
+BAD = {
+    "shots": [
+        {
+            "id": "s1",
+            "beat_id": "b1",
+            "start_s": 0,
+            "length_s": 12,
+            "size": "wide",
+            "angle": "eye",
+            "move": "static",
+            "frame": [{"who": "a", "where": "left"}, {"who": "b", "where": "right"}],
+            "action": "They argue at the table.",
+            "line_ids": ["l1", "l2", "l3"],
+            "transition": "end",
+        }
+    ]
+}
+
+
+class Fake:
+    """Answers in turn; records every task it was given."""
+
+    def __init__(self, *answers: dict[str, Any]) -> None:
+        self.answers = list(answers)
+        self.tasks: list[str] = []
+
+    def ask(self, job: Job, task: str) -> dict[str, Any]:
+        assert job.name == "direct"
+        self.tasks.append(task)
+        return self.answers.pop(0)
+
+
+def _direct(fake: Fake, style: str = "lively-comedy") -> direct.Direction:
+    return direct.direct(_sample("script.v1.json"), style, fake, now=lambda: NOW)
+
+
+def test_good_first_answer_passes_at_once() -> None:
+    fake = Fake(GOOD)
+    result = _direct(fake)
+    assert result.ok and result.tries == 1
+    plan = result.plan
+    assert plan["contract"] == "shotplan/v1"
+    assert plan["id"] == "plan-sample-001-lively-comedy-20261204T120000Z"
+    assert plan["style"] == "lively-comedy" and plan["script_id"] == "sample-001"
+    assert plan["length_s"] == 12 and plan["format"] == {"aspect": "9:16"}
+
+
+def test_bad_answer_is_rewritten_with_its_failures() -> None:
+    fake = Fake(BAD, GOOD)
+    result = _direct(fake)
+    assert result.ok and result.tries == 2
+    assert "Your last plan" not in fake.tasks[0]
+    assert "# Why it failed" in fake.tasks[1]
+    assert "not-one-frame" in fake.tasks[1] and "line-has-shot" in fake.tasks[1]
+    assert [bool(h) for h in result.history] == [True, False]
+
+
+def test_three_bad_answers_end_with_failures() -> None:
+    fake = Fake(BAD, BAD, BAD, GOOD)
+    result = _direct(fake)
+    assert not result.ok and result.tries == direct.MAX_TRIES == 3
+    assert len(fake.answers) == 1  # no fourth question
+    rules = {f.rule for f in result.failures}
+    assert {"not-one-frame", "line-has-shot", "payoff-has-shot"} <= rules
+    assert result.as_dict()["ok"] is False
+
+
+def test_plan_off_the_contract_fails_as_contract() -> None:
+    off = {"shots": [{**GOOD["shots"][0], "beat_id": "nope"}, *GOOD["shots"][1:]]}
+    result = _direct(Fake(off, off, off))
+    assert not result.ok
+    assert all(f.rule == "contract" for f in result.failures)
+    assert "unknown beat 'nope'" in result.failures[0].why
+
+
+def test_task_holds_style_rules_craft_and_script() -> None:
+    fake = Fake(GOOD, GOOD, GOOD)  # the comedy sample is too slow for the ad: no matter here
+    _direct(fake, "action-ad")
+    text = fake.tasks[0]
+    style = knowledge.style("action-ad")
+    assert f"# Style: {style.name}" in text
+    for rule in style.ruleset(knowledge.rules()):
+        assert f"`{rule.id}`" in text
+    for note in knowledge.craft():
+        assert f"# {note.title}" in text
+    assert '"id": "sample-001"' in text
+
+
+def test_answer_schema_is_the_contract_shot() -> None:
+    answer = json.loads((data_dir("prompts") / "direct.schema.json").read_text("utf-8"))
+    plan = json.loads((data_dir("schema") / "shotplan.v1.json").read_text("utf-8"))
+    assert "$schema" not in answer and "$ref" not in json.dumps(answer)
+
+    def inline(node: Any) -> Any:
+        if isinstance(node, dict):
+            if node.get("$ref") == "#/$defs/id":
+                rest = {k: v for k, v in node.items() if k != "$ref"}
+                return {**rest, **plan["$defs"]["id"]}
+            return {k: inline(v) for k, v in node.items()}
+        if isinstance(node, list):
+            return [inline(v) for v in node]
+        return node
+
+    shot = inline(plan["$defs"]["shot"])
+    shot["properties"].pop("cost")
+    assert answer["properties"]["shots"]["items"] == shot
+
+
+def test_runner_reads_the_directors_prompt() -> None:
+    """The real runner wiring, with `claude` itself faked."""
+    seen: dict[str, Any] = {}
+
+    def runner(args: Any, stdin: str, cwd: Path, timeout: int) -> Run:
+        seen["args"], seen["stdin"] = list(args), stdin
+        body = {"subtype": "success", "is_error": False, "structured_output": GOOD}
+        return Run(0, json.dumps(body))
+
+    runner_claude: Claude = direct.claude()
+    runner_claude.runner = runner
+    result = direct.direct(_sample("script.v1.json"), "lively-comedy", runner_claude)
+    assert result.ok
+    assert seen["stdin"].startswith("# Direct: a script into a shot plan")
+    assert seen["args"][seen["args"].index("--tools") + 1] == ""
+
+
+def _write(tmp_path: Path, name: str, doc: Any) -> Path:
+    path = tmp_path / name
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    return path
+
+
+def test_cli_direct_writes_the_plan(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    script = _write(tmp_path, "script.json", _sample("script.v1.json"))
+    out = tmp_path / "plan.json"
+    code = main(["direct", str(script), "--out", str(out)], asker=Fake(GOOD))
+    assert code == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["ok"] is True and printed["failures"] == []
+    assert json.loads(out.read_text("utf-8")) == printed["plan"]
+    assert main(["check", str(out), "--script", str(script)]) == 0
+
+
+def test_cli_direct_fails_after_three(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    script = _write(tmp_path, "script.json", _sample("script.v1.json"))
+    assert main(["direct", str(script)], asker=Fake(BAD, BAD, BAD)) == 1
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)["ok"] is False
+    assert "fail" in captured.err and "3 answer(s)" in captured.err
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (["--style", "nope"], "not in the catalogue"),
+        (["--contract", "v9"], "unknown major"),
+    ],
+)
+def test_cli_direct_refuses_bad_input(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], args: list[str], message: str
+) -> None:
+    script = _write(tmp_path, "script.json", _sample("script.v1.json"))
+    assert main(["direct", str(script), *args], asker=Fake()) == 2
+    assert message in capsys.readouterr().err
+
+
+def test_cli_direct_reports_a_model_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class Broken:
+        def ask(self, job: Job, task: str) -> dict[str, Any]:
+            raise ClaudeError("direct: claude failed: boom")
+
+    script = _write(tmp_path, "script.json", _sample("script.v1.json"))
+    assert main(["direct", str(script)], asker=Broken()) == 3
+    assert "boom" in capsys.readouterr().err
