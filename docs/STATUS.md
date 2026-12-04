@@ -48,5 +48,16 @@ Handoff for the next session (updated 2026-12-04).
   folder `../assembly`, local git, BRIEF.md + round 1), the director's T15 alongside as its
   first real input, then T08-T11. It also noted the director's scope (short vertical,
   10-60 s) must widen later for its channels (16:9, long, narration): a change by our gates.
-- **Next step:** T15 (reel 002 as `script/v1` in Hivewood, by its gates, then `direct` and
-  `check` here) while assembly's interview goes on in its own window.
+- **Assembly gates 1-4 closed** (2026-12-04, `schemchuk/assembly`, public, tasks T01-T11);
+  its T11 (reel 002) waits for our T15. Its 2D v1 fails `overhead`, `pov`, `crane`, `orbit`
+  (`assembly capabilities --json`, its ADR 005).
+- **Next step (his word 2026-12-04, from this folder, new window):**
+  1. A Hivewood task, by Hivewood's gates (task in its `docs/03-tasks.md`, his "так", PR):
+     `hivewood script <episode>` writes `script/v1` from `episodes/<id>/episode.yaml`:
+     lines verbatim, beats and silent actions (the payoff) from `hook`, `situation`,
+     `loop`; the words of his world are Hivewood's, not the director's. Work in a git
+     worktree of Hivewood from `origin/main` (its live checkout runs the service, commits
+     content on `main` unpushed: never branch or edit there). Not the factory.
+  2. T15 here: `direct` reel 002 in both styles, `check` the old one-frame plan,
+     `docs/acceptance.md` (no hero names). Keep plans off the moves assembly's 2D v1
+     cannot render (above), a small change inside T15.
