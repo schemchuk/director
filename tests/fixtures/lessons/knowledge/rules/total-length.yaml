@@ -1,0 +1,8 @@
+# The plan runs the length the script asks for, shot after shot with no holes.
+primitive: total_length
+params:
+  tolerance: 0.1
+  gap_s: 0.05
+reason: >-
+  The consumer sets the length for its platform. A plan that runs long or short, or has
+  gaps and overlaps between shots, cannot be assembled as written.

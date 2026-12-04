@@ -19,14 +19,15 @@ def example_id(item: tuple[check.Rule, knowledge.Example]) -> str:
 
 
 def test_rules_load() -> None:
-    assert [r.id for r in RULES] == [
+    """The seed rules stay (AC1-AC3 rest on them); a lesson may add rules or tune them."""
+    assert {
         "hook-first",
         "line-fits",
         "line-has-shot",
         "not-one-frame",
         "payoff-has-shot",
         "total-length",
-    ]
+    } <= {r.id for r in RULES}
 
 
 @pytest.mark.parametrize("rule", RULES, ids=lambda r: r.id)

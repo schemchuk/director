@@ -20,7 +20,7 @@ def sample_plan() -> check.Doc:
 
 
 def test_catalogue_has_the_first_two_styles() -> None:
-    assert [s.id for s in STYLES] == ["action-ad", "lively-comedy"]
+    assert {"action-ad", "lively-comedy"} <= {s.id for s in STYLES}
 
 
 @pytest.mark.parametrize("style", STYLES, ids=lambda s: s.id)
@@ -43,14 +43,18 @@ def test_same_plan_passes_one_style_and_fails_the_other() -> None:
     plan, script = sample_plan(), knowledge.sample_script()
     assert check.run(plan, script, knowledge.style("lively-comedy").ruleset(BASE)) == []
     failed = {f.rule for f in check.run(plan, script, knowledge.style("action-ad").ruleset(BASE))}
-    assert failed == {"not-one-frame", "action-ad/shot-length", "action-ad/cut-rhythm"}
+    assert failed and failed & {r.id for r in knowledge.style("action-ad").rules}
 
 
 def test_style_tunes_a_base_rule_and_adds_its_own() -> None:
-    ruleset = {r.id: r for r in knowledge.style("action-ad").ruleset(BASE)}
-    assert ruleset["not-one-frame"].params == {"count": 6}
-    assert ruleset["line-has-shot"].params == {"max_lines": 1}
-    assert ruleset["action-ad/shot-length"].params == {"min_s": 0.4, "max_s": 2.0}
+    """The values are knowledge (lessons may change them); the merge is what is tested."""
+    style = knowledge.style("action-ad")
+    ruleset = {r.id: r for r in style.ruleset(BASE)}
+    assert style.tuning and style.rules
+    for rule_id, params in style.tuning.items():
+        base = next(r for r in BASE if r.id == rule_id)
+        assert ruleset[rule_id].params == base.params | params
+    assert all(r.id.startswith("action-ad/") and r.id in ruleset for r in style.rules)
 
 
 def shots(*specs: tuple[float, str]) -> check.Doc:
@@ -137,14 +141,15 @@ def test_unknown_style_is_refused() -> None:
 def test_cli_styles_lists_the_catalogue(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["styles"]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert [line.split(":")[0] for line in lines] == ["action-ad", "lively-comedy"]
+    assert [line.split(":")[0] for line in lines] == [s.id for s in STYLES]
 
 
 def test_cli_styles_json(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["styles", "--json"]) == 0
-    [ad, comedy] = json.loads(capsys.readouterr().out)
-    assert comedy["id"] == "lively-comedy" and comedy["sizes"]
-    assert [r["id"] for r in ad["rules"]] == ["action-ad/shot-length", "action-ad/cut-rhythm"]
+    found = {s["id"]: s for s in json.loads(capsys.readouterr().out)}
+    assert found["lively-comedy"]["sizes"]
+    own = [r.id for r in knowledge.style("action-ad").rules]
+    assert [r["id"] for r in found["action-ad"]["rules"]] == own
 
 
 def check_args(*extra: str) -> list[str]:

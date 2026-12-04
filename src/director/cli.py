@@ -8,7 +8,7 @@ from pathlib import Path
 
 from brain.claude import ClaudeError
 
-from director import __version__, api, check, contracts, direct, live, resources
+from director import __version__, api, check, contracts, direct, lessons, live, resources
 
 AVOID_HELP = "keep these out of the plan, e.g. angle:overhead,pov or move:crane,orbit (repeatable)"
 
@@ -42,6 +42,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     styles = commands.add_parser("styles", help="list the styles of the catalogue")
     styles.add_argument("--json", action="store_true", help="print the catalogue as JSON")
+    learned = commands.add_parser("lessons", help="apply, list or roll back lessons")
+    act = learned.add_subparsers(dest="action", required=True)
+    put = act.add_parser("apply", help="apply a lesson file: kept if every test passes")
+    put.add_argument("file", type=Path)
+    put.add_argument("--json", action="store_true", help="print the outcome as JSON")
+    shown = act.add_parser("list", help="kept, rolled back and dropped lessons")
+    shown.add_argument("--json", action="store_true", help="print the lessons as JSON")
+    back = act.add_parser("rollback", help="revert a kept lesson")
+    back.add_argument("id")
+    back.add_argument("--json", action="store_true", help="print the outcome as JSON")
     commands.add_parser("where", help="show which clone runs and whether it is the live one")
     commands.add_parser("mcp", help="run the plugin's MCP server on stdio")
     return parser
@@ -137,7 +147,51 @@ def _where() -> int:
     return 0 if name == live.MAIN else 1
 
 
-def main(argv: Sequence[str] | None = None, asker: direct.Asker | None = None) -> int:
+def _outcome(outcome: lessons.Outcome, verb: str, as_json: bool) -> int:
+    if as_json:
+        print(json.dumps(lessons.as_dict(outcome), ensure_ascii=False, indent=2))
+    elif outcome.kept:
+        print(f"{outcome.id}: {verb} ({outcome.commit})")
+    else:
+        print(f"{outcome.id}: dropped")
+        for problem in outcome.problems:
+            print(f"  - {problem}")
+    if outcome.warning:
+        print(f"director: {outcome.warning}", file=sys.stderr)
+    return 0 if outcome.kept else 1
+
+
+def _lessons(
+    action: str, file: Path | None, lesson_id: str | None, as_json: bool, suite: lessons.Suite
+) -> int:
+    try:
+        if action == "apply" and file is not None:
+            return _outcome(lessons.apply(lessons.load(file), suite=suite), "kept", as_json)
+        if action == "rollback" and lesson_id is not None:
+            return _outcome(lessons.rollback(lesson_id, suite=suite), "rolled back", as_json)
+        kept, dropped = lessons.history(), lessons.dropped()
+    except (lessons.LessonError, live.LiveError) as err:
+        print(f"director: {err}", file=sys.stderr)
+        return 2
+    if as_json:
+        print(json.dumps({"lessons": kept, "dropped": dropped}, ensure_ascii=False, indent=2))
+        return 0
+    for entry in kept:
+        print(f"{entry['date'][:10]} {entry['id']} [{entry['state']}]: {entry['title']}")
+        print(f"  source: {entry['source']}; undo: {entry['rollback']}")
+    for entry in dropped:
+        print(f"{entry['at'][:10]} {entry['id']} [dropped]: {entry['title']}")
+        print(f"  why: {entry['problems'][0] if entry['problems'] else '?'}")
+    if not kept and not dropped:
+        print("no lessons yet")
+    return 0
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    asker: direct.Asker | None = None,
+    suite: lessons.Suite = lessons.pytest_suite,
+) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "validate":
@@ -150,6 +204,10 @@ def main(argv: Sequence[str] | None = None, asker: direct.Asker | None = None) -
         )
     if args.command == "styles":
         return _styles(args.json)
+    if args.command == "lessons":
+        return _lessons(
+            args.action, getattr(args, "file", None), getattr(args, "id", None), args.json, suite
+        )
     if args.command == "where":
         return _where()
     if args.command == "mcp":

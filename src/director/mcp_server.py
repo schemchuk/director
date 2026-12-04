@@ -96,9 +96,9 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
 
     @server.tool(annotations=READ)
     def lessons() -> list[dict[str, Any]]:
-        """Lessons the director learned and kept (changes to its knowledge), newest first.
-        Empty until the lessons step (`director lessons`) is built."""
-        return api.lessons()
+        """Lessons the director learned and keeps (changes to its knowledge), newest first:
+        id, title, source, commit, date, and the command that rolls each back."""
+        return api.kept_lessons()
 
     return server
 
