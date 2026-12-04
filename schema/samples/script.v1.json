@@ -1,0 +1,41 @@
+{
+  "contract": "script/v1",
+  "id": "sample-001",
+  "title": "The last slice",
+  "language": "en",
+  "style": "lively-comedy",
+  "target": { "length_s": 12, "format": { "aspect": "9:16" } },
+  "context": "A small kitchen, morning. Flat cartoon look.",
+  "cast": [
+    { "id": "a", "description": "Older roommate, sure of himself." },
+    { "id": "b", "description": "Younger roommate, quick to argue." },
+    { "id": "cat", "description": "The house cat." }
+  ],
+  "beats": [
+    {
+      "id": "b1",
+      "role": "hook",
+      "summary": "One slice of cake left; both reach for it.",
+      "events": [
+        { "kind": "line", "id": "l1", "speaker": "a", "text": "That slice is mine. I bought the cake." },
+        { "kind": "line", "id": "l2", "speaker": "b", "text": "And I baked it, so it is mine." }
+      ]
+    },
+    {
+      "id": "b2",
+      "role": "build",
+      "summary": "They argue louder, faces close.",
+      "events": [
+        { "kind": "line", "id": "l3", "speaker": "a", "text": "Rock, paper, scissors?", "delivery": "deadly serious" }
+      ]
+    },
+    {
+      "id": "b3",
+      "role": "payoff",
+      "summary": "While they play, the cat eats the slice.",
+      "events": [
+        { "kind": "action", "id": "a1", "who": ["cat"], "text": "The cat drags the plate off the table and eats the slice.", "payoff": true }
+      ]
+    }
+  ]
+}

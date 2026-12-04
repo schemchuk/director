@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/schemchuk/director/schema/shotplan.v1.json",
+  "title": "shotplan/v1",
+  "description": "The director's plan for one reel (ADR 002), in stage and camera terms, never pixels or engine settings. Shots point at the script's beats, lines and actions by id; the plan, beat and shot ids are the ones a `stats/v1` timeline carries (producer ADR 011). Cost fields stay empty while only free engines are used. A new optional field is a new minor (shotplan/v1.N) only when old readers can skip it; anything else is shotplan/v2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "id", "script_id", "style", "length_s", "format", "shots"],
+  "properties": {
+    "contract": {
+      "description": "Contract name and major (an optional minor after a dot). Readers pick the schema by the major and refuse an unknown one.",
+      "type": "string",
+      "pattern": "^shotplan/v1(\\.[0-9]+)?$"
+    },
+    "id": { "description": "Unique plan id.", "$ref": "#/$defs/id" },
+    "script_id": { "$ref": "#/$defs/id" },
+    "style": { "$ref": "#/$defs/id" },
+    "made_at": { "type": "string", "format": "date-time" },
+    "length_s": { "type": "number", "exclusiveMinimum": 0 },
+    "format": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aspect"],
+      "properties": {
+        "aspect": { "type": "string", "pattern": "^[0-9]+:[0-9]+$" }
+      }
+    },
+    "cost": { "$ref": "#/$defs/cost" },
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/shot" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "cost": {
+      "description": "An engine's estimate, filled by `assembly` later.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine", "amount", "currency"],
+      "properties": {
+        "engine": { "$ref": "#/$defs/id" },
+        "amount": { "type": "number", "minimum": 0 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+      }
+    },
+    "shot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "beat_id", "start_s", "length_s", "size", "angle", "move", "frame", "action"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "beat_id": { "description": "The script beat this shot belongs to.", "$ref": "#/$defs/id" },
+        "start_s": { "type": "number", "minimum": 0 },
+        "length_s": { "type": "number", "exclusiveMinimum": 0 },
+        "size": {
+          "type": "string",
+          "enum": ["extreme_wide", "wide", "full", "medium", "medium_close", "close", "extreme_close", "insert"]
+        },
+        "angle": {
+          "type": "string",
+          "enum": ["eye", "high", "low", "overhead", "dutch", "pov", "over_shoulder"]
+        },
+        "move": {
+          "type": "string",
+          "enum": ["static", "pan", "tilt", "push_in", "pull_out", "dolly", "truck", "crane", "orbit", "handheld", "whip_pan", "zoom"]
+        },
+        "frame": {
+          "description": "Who is in frame and where.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["who", "where"],
+            "properties": {
+              "who": { "description": "A cast id of the script.", "$ref": "#/$defs/id" },
+              "where": {
+                "type": "string",
+                "enum": ["left", "center", "right", "foreground", "background", "off_screen"]
+              }
+            }
+          }
+        },
+        "action": { "description": "What happens in the shot.", "type": "string", "minLength": 1, "maxLength": 500 },
+        "line_ids": {
+          "description": "Lines spoken in this shot, by id.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "action_ids": {
+          "description": "Silent actions of the script shown in this shot, by id.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "sound": { "type": "string", "maxLength": 300 },
+        "transition": {
+          "description": "How this shot passes into the next one.",
+          "type": "string",
+          "enum": ["cut", "match_cut", "smash_cut", "jump_cut", "whip", "dissolve", "fade", "end"]
+        },
+        "cost": { "$ref": "#/$defs/cost" }
+      }
+    }
+  }
+}
