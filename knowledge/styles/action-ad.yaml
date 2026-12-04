@@ -1,0 +1,28 @@
+# Spec F3: high rhythm, dynamic camera, a final packshot that shows the result.
+name: Action / ad
+summary: >-
+  High rhythm and a moving camera for ads and action beats, ending on a packshot that
+  shows the result.
+pace: >-
+  Very fast. Shots run 0.4-2 s, cut on motion; the camera rarely stands still. Slow down
+  only for the final packshot.
+sizes: [extreme_close, close, insert, medium, wide, extreme_wide]
+moves: [push_in, whip_pan, dolly, truck, orbit, crane, handheld, zoom]
+transitions: [cut, smash_cut, match_cut, whip, end]
+payoff: >-
+  The result is the payoff: build to it with ever shorter shots, then hold a clean
+  packshot of the result (1-2 s) as the last shot.
+rules:
+  not-one-frame:
+    params: {count: 6}
+  shot-length:
+    primitive: shot_length_range
+    params: {min_s: 0.4, max_s: 2.0}
+    reason: >-
+      An ad lives on energy: no shot outstays two seconds, and none is too short to
+      register.
+  cut-rhythm:
+    primitive: cut_rhythm
+    params: {mean_max_s: 1.6, same_size_run: 2}
+    reason: >-
+      High rhythm on average, and sizes jump from cut to cut so the eye is kept busy.

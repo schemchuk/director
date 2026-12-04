@@ -46,6 +46,10 @@ class Rule:
     params: dict[str, Any]
     reason: str
 
+    def tuned(self, params: dict[str, Any]) -> "Rule":
+        """The same rule with some parameters set otherwise (a style's tuning)."""
+        return Rule(self.id, self.primitive, {**self.params, **params}, self.reason)
+
 
 Primitive = Callable[..., list[Problem]]
 PRIMITIVES: dict[str, Primitive] = {}
@@ -170,6 +174,61 @@ def hook_first(plan: Doc, script: Doc) -> list[Problem]:
                 f"the first shot shows beat {first['beat_id']}, not the hook {_ids(hooks)}",
             )
         )
+    return problems
+
+
+@primitive
+def shot_length_range(
+    plan: Doc, script: Doc, *, min_s: float = 0.5, max_s: float = 4.0
+) -> list[Problem]:
+    """Every shot runs between `min_s` and `max_s`: the style's pace, shot by shot."""
+    problems = []
+    for shot in plan["shots"]:
+        length = shot["length_s"]
+        if length < min_s:
+            problems.append(
+                Problem(
+                    shot["id"], f"runs {length:g} s; the style holds a shot {min_s:g} s or more"
+                )
+            )
+        elif length > max_s:
+            problems.append(
+                Problem(shot["id"], f"runs {length:g} s; the style cuts by {max_s:g} s")
+            )
+    return problems
+
+
+@primitive
+def cut_rhythm(
+    plan: Doc, script: Doc, *, mean_max_s: float = 3.0, same_size_run: int = 2
+) -> list[Problem]:
+    """The cuts keep a beat: the mean shot runs at most `mean_max_s`, and at most
+    `same_size_run` shots in a row share one size (0 turns that part off)."""
+    problems = []
+    shots = plan["shots"]
+    mean = sum(s["length_s"] for s in shots) / len(shots)
+    if mean > mean_max_s:
+        problems.append(
+            Problem(
+                None,
+                f"the mean shot runs {mean:.3g} s; the style keeps it {mean_max_s:g} s or less",
+            )
+        )
+    if same_size_run:
+        run_start = 0
+        for i in range(1, len(shots) + 1):
+            if i < len(shots) and shots[i]["size"] == shots[run_start]["size"]:
+                continue
+            if i - run_start > same_size_run:
+                ids = [s["id"] for s in shots[run_start:i]]
+                problems.append(
+                    Problem(
+                        shots[run_start + same_size_run]["id"],
+                        f"{i - run_start} {shots[run_start]['size']} shots in a row "
+                        f"({_ids(ids)}); change the size by shot {same_size_run + 1}",
+                    )
+                )
+            run_start = i
     return problems
 
 

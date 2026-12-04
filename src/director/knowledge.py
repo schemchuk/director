@@ -1,4 +1,4 @@
-"""Knowledge as plain files (ADR 001): rules now; styles and craft notes come later.
+"""Knowledge as plain files (ADR 001): rules and styles; craft notes come later.
 
 A rule is `knowledge/rules/<id>.yaml`:
 
@@ -6,8 +6,14 @@ A rule is `knowledge/rules/<id>.yaml`:
     params: {count: 3}        # its keyword parameters; left out, the defaults hold
     reason: why the rule exists
 
-Its examples are `examples/rules/<id>/{pass,fail}/*.json`, each `{"plan": ..., "script": ...}`;
-with no `script`, the generic sample script is used.
+A style is `knowledge/styles/<id>.yaml` (spec F3): its direction choices in words and
+lists for the model (`name`, `summary`, `pace`, `sizes`, `moves`, `transitions`, `payoff`),
+and under `rules` what the check adds for it: a base rule id with only `params` tunes that
+rule; any other id is a rule of the style (primitive, params, reason), named `<style>/<id>`.
+
+Examples are `examples/rules/<id>/` and `examples/styles/<id>/`, each with `{pass,fail}/*.json`
+holding `{"plan": ..., "script": ...}`; with no `script`, the generic sample script is used.
+A rule's examples are checked by that rule alone, a style's by the whole set of the style.
 """
 
 import inspect
@@ -19,9 +25,12 @@ from typing import Any
 import yaml
 
 from director.check import PRIMITIVES, Doc, Rule
+from director.contracts import Contract, schema
 from director.resources import data_dir, repo_dir
 
 _FIELDS = {"primitive", "params", "reason"}
+_STYLE_TEXT = ("name", "summary", "pace", "payoff")
+_STYLE_LISTS = {"sizes": "size", "moves": "move", "transitions": "transition"}
 
 
 class KnowledgeError(Exception):
@@ -53,12 +62,18 @@ def _params(source: str, name: str, given: Any) -> dict[str, Any]:
     return dict(given)
 
 
-def load_rule(path: Path) -> Rule:
-    source = str(path)
+def _yaml(path: Path) -> Any:
     try:
-        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as err:
-        raise KnowledgeError(f"{source}: not YAML: {err}") from None
+        raise KnowledgeError(f"{path}: not YAML: {err}") from None
+
+
+def load_rule(path: Path) -> Rule:
+    return _rule(str(path), path.stem, _yaml(path))
+
+
+def _rule(source: str, rule_id: str, doc: Any) -> Rule:
     if not isinstance(doc, dict):
         raise KnowledgeError(f"{source}: a rule is a mapping")
     extra = set(doc) - _FIELDS
@@ -72,13 +87,108 @@ def load_rule(path: Path) -> Rule:
     reason = doc.get("reason")
     if not isinstance(reason, str) or not reason.strip():
         raise KnowledgeError(f"{source}: a rule needs a `reason`")
-    return Rule(path.stem, name, _params(source, name, doc.get("params")), reason.strip())
+    return Rule(rule_id, name, _params(source, name, doc.get("params")), reason.strip())
 
 
 def rules(folder: Path | None = None) -> list[Rule]:
     """All rules, in file name order."""
     folder = folder or data_dir("knowledge") / "rules"
     return [load_rule(p) for p in sorted(folder.glob("*.yaml"))]
+
+
+@dataclass(frozen=True)
+class Style:
+    """A style of the catalogue: its choices in words, and the rules it adds or tunes."""
+
+    id: str
+    name: str
+    summary: str
+    pace: str
+    payoff: str
+    sizes: list[str]
+    moves: list[str]
+    transitions: list[str]
+    tuning: dict[str, dict[str, Any]]
+    rules: list[Rule]
+
+    def ruleset(self, base: list[Rule]) -> list[Rule]:
+        """The base rules with this style's tuning, then the style's own rules."""
+        return [r.tuned(self.tuning.get(r.id, {})) for r in base] + self.rules
+
+
+def _shot_enum(field: str) -> list[str]:
+    shot = schema(Contract("shotplan", 1))["$defs"]["shot"]["properties"]
+    values: list[str] = shot[field]["enum"]
+    return values
+
+
+def load_style(path: Path, base: list[Rule]) -> Style:
+    source = str(path)
+    doc = _yaml(path)
+    if not isinstance(doc, dict):
+        raise KnowledgeError(f"{source}: a style is a mapping")
+    extra = set(doc) - {*_STYLE_TEXT, *_STYLE_LISTS, "rules"}
+    if extra:
+        raise KnowledgeError(f"{source}: unknown field(s) {', '.join(sorted(extra))}")
+    text = {}
+    for key in _STYLE_TEXT:
+        value = doc.get(key)
+        if not isinstance(value, str) or not value.strip():
+            raise KnowledgeError(f"{source}: a style needs `{key}`")
+        text[key] = " ".join(value.split())
+    lists = {}
+    for key, field in _STYLE_LISTS.items():
+        value = doc.get(key)
+        allowed = _shot_enum(field)
+        if not isinstance(value, list) or not value:
+            raise KnowledgeError(f"{source}: `{key}` is a list of shot {field}s")
+        for item in value:
+            if item not in allowed:
+                raise KnowledgeError(
+                    f"{source}: {item!r} is not a shot {field} (shotplan/v1: {', '.join(allowed)})"
+                )
+        lists[key] = list(value)
+    known = {r.id: r for r in base}
+    given = doc.get("rules") or {}
+    if not isinstance(given, dict):
+        raise KnowledgeError(f"{source}: `rules` maps rule ids to rules or tuning")
+    tuning, own = {}, []
+    for rule_id, body in given.items():
+        where = f"{source}: rules.{rule_id}"
+        if rule_id in known:
+            if not isinstance(body, dict) or set(body) != {"params"}:
+                raise KnowledgeError(f"{where}: a base rule is tuned by `params` alone")
+            tuning[rule_id] = _params(where, known[rule_id].primitive, body["params"])
+        else:
+            own.append(_rule(where, f"{path.stem}/{rule_id}", body))
+    return Style(
+        id=path.stem,
+        name=text["name"],
+        summary=text["summary"],
+        pace=text["pace"],
+        payoff=text["payoff"],
+        sizes=lists["sizes"],
+        moves=lists["moves"],
+        transitions=lists["transitions"],
+        tuning=tuning,
+        rules=own,
+    )
+
+
+def styles(folder: Path | None = None, base: list[Rule] | None = None) -> list[Style]:
+    """The catalogue, in file name order."""
+    folder = folder or data_dir("knowledge") / "styles"
+    base = rules() if base is None else base
+    return [load_style(p, base) for p in sorted(folder.glob("*.yaml"))]
+
+
+def style(style_id: str) -> Style:
+    found = {s.id: s for s in styles()}
+    if style_id not in found:
+        raise KnowledgeError(
+            f"style {style_id!r} is not in the catalogue ({', '.join(sorted(found))})"
+        )
+    return found[style_id]
 
 
 @dataclass(frozen=True)
@@ -96,12 +206,13 @@ def sample_script() -> Doc:
     return loaded
 
 
-def examples(rule_id: str, folder: Path | None = None) -> list[Example]:
-    """A rule's examples, pass ones first. They live in the repo, not in the package."""
-    folder = folder or repo_dir() / "examples" / "rules"
+def examples(name: str, folder: Path | None = None, kind: str = "rules") -> list[Example]:
+    """A rule's (or with kind `styles`, a style's) examples, pass ones first. They live in
+    the repo, not in the package."""
+    folder = folder or repo_dir() / "examples" / kind
     found = []
     for verdict in ("pass", "fail"):
-        for path in sorted((folder / rule_id / verdict).glob("*.json")):
+        for path in sorted((folder / name / verdict).glob("*.json")):
             doc = json.loads(path.read_text(encoding="utf-8"))
             script = doc.get("script") or sample_script()
             found.append(Example(path, verdict == "pass", doc["plan"], script))

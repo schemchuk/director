@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 
 from director import __version__, check, contracts, knowledge
@@ -23,7 +24,10 @@ def build_parser() -> argparse.ArgumentParser:
     run = commands.add_parser("check", help="pass or fail a plan by the direction rules")
     run.add_argument("plan", type=Path)
     run.add_argument("--script", type=Path, required=True, help="the script of the plan")
+    run.add_argument("--style", help="check by this style, not the one the plan names")
     run.add_argument("--json", action="store_true", help="print the verdict as JSON")
+    styles = commands.add_parser("styles", help="list the styles of the catalogue")
+    styles.add_argument("--json", action="store_true", help="print the catalogue as JSON")
     return parser
 
 
@@ -42,10 +46,12 @@ def _validate(kind: str, file: Path, script: Path | None) -> int:
     return 0
 
 
-def _check(plan_path: Path, script_path: Path, as_json: bool) -> int:
+def _check(plan_path: Path, script_path: Path, style_id: str | None, as_json: bool) -> int:
     try:
         contracts.validate_file("plan", plan_path, script_path)
-        rules = knowledge.rules()
+        plan = contracts.load(plan_path)
+        style = knowledge.style(style_id or plan["style"])
+        rules = style.ruleset(knowledge.rules())
     except contracts.ContractError as err:
         print(f"{err.source}: invalid", file=sys.stderr)
         for problem in err.problems:
@@ -54,18 +60,32 @@ def _check(plan_path: Path, script_path: Path, as_json: bool) -> int:
     except knowledge.KnowledgeError as err:
         print(f"director: {err}", file=sys.stderr)
         return 2
-    failures = check.run(contracts.load(plan_path), contracts.load(script_path), rules)
+    failures = check.run(plan, contracts.load(script_path), rules)
     if as_json:
-        verdict = {"ok": not failures, "rules": [r.id for r in rules]}
+        verdict = {"ok": not failures, "style": style.id, "rules": [r.id for r in rules]}
         verdict["failures"] = [f.as_dict() for f in failures]
         print(json.dumps(verdict, ensure_ascii=False, indent=2))
     elif failures:
-        print(f"{plan_path}: fail")
+        print(f"{plan_path}: fail ({style.id})")
         for failure in failures:
             print(f"  - {failure}")
     else:
-        print(f"{plan_path}: pass ({len(rules)} rules)")
+        print(f"{plan_path}: pass ({style.id}, {len(rules)} rules)")
     return 1 if failures else 0
+
+
+def _styles(as_json: bool) -> int:
+    try:
+        catalogue = knowledge.styles()
+    except knowledge.KnowledgeError as err:
+        print(f"director: {err}", file=sys.stderr)
+        return 2
+    if as_json:
+        print(json.dumps([asdict(s) for s in catalogue], ensure_ascii=False, indent=2))
+        return 0
+    for style in catalogue:
+        print(f"{style.id}: {style.name}. {style.summary}")
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -74,7 +94,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "validate":
         return _validate(args.kind, args.file, args.script)
     if args.command == "check":
-        return _check(args.plan, args.script, args.json)
+        return _check(args.plan, args.script, args.style, args.json)
+    if args.command == "styles":
+        return _styles(args.json)
     parser.print_help(sys.stdout)
     return 0
 

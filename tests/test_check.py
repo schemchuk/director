@@ -102,7 +102,7 @@ def cli(*args: str) -> list[str]:
 
 def test_cli_check_passes_the_sample(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["check", *cli()]) == 0
-    assert capsys.readouterr().out.endswith(": pass (5 rules)\n")
+    assert capsys.readouterr().out.endswith(": pass (lively-comedy, 7 rules)\n")
 
 
 def test_cli_check_fails_with_reasons(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

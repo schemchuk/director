@@ -1,0 +1,27 @@
+# Spec F3: gossip and banter, fast cuts, reaction shots, a timed silent payoff.
+name: Lively comedy
+summary: >-
+  Gossip and banter for short vertical reels: fast cuts on every line, reaction shots,
+  and a silent payoff held long enough to land.
+pace: >-
+  Fast. A cut on every line and on every reaction; most shots run 1-3 s. Hold longer
+  only on the payoff.
+sizes: [close, medium_close, medium, insert, full]
+moves: [static, push_in, whip_pan, handheld, zoom]
+transitions: [cut, smash_cut, jump_cut, match_cut, end]
+payoff: >-
+  Set it up with a beat of talk, then cut hard to it: the silent payoff gets its own shot
+  of 1.5-3.5 s with no lines, then one short reaction shot to close.
+rules:
+  shot-length:
+    primitive: shot_length_range
+    params: {min_s: 0.8, max_s: 3.5}
+    reason: >-
+      Banter dies in long holds and turns to noise in flashes. A shot runs long enough
+      to read a face and cuts before the line goes stale.
+  cut-rhythm:
+    primitive: cut_rhythm
+    params: {mean_max_s: 2.8, same_size_run: 2}
+    reason: >-
+      The comedy is in the rhythm: quick cuts on average, and the size changes often
+      enough that each cut is felt.
