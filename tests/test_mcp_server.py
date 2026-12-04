@@ -12,7 +12,7 @@ import pytest
 from brain.claude import ClaudeError, Job
 from mcp import Client, StdioServerParameters
 
-from director import knowledge
+from director import api, knowledge
 from director.mcp_server import build
 from director.resources import data_dir, repo_dir
 
@@ -78,7 +78,7 @@ def test_styles_and_lessons() -> None:
         found = await call("styles", {})
         assert [s["id"] for s in found] == [s.id for s in knowledge.styles()]
         assert {"name", "summary", "pace", "rules"} <= set(found[0])
-        assert await call("lessons", {}) == []
+        assert await call("lessons", {}) == api.kept_lessons()
 
     session(served(), steps)
 

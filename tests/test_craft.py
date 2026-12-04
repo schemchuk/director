@@ -17,14 +17,14 @@ CONTRACT_WORDS = (
 
 
 def test_craft_covers_what_the_direct_prompt_needs() -> None:
-    assert [n.id for n in NOTES] == [
+    assert {
         "cuts",
         "dialogue-and-reactions",
         "hooks",
         "shot-list",
         "silent-payoffs",
         "vertical-frame",
-    ]
+    } <= {n.id for n in NOTES}
 
 
 @pytest.mark.parametrize("note", NOTES, ids=lambda n: n.id)

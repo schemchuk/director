@@ -34,7 +34,8 @@ def is_live(root: Path | None = None) -> bool:
     return root.resolve() == home().resolve()
 
 
-def _git(root: Path, *args: str) -> str:
+def git(root: Path, *args: str) -> str:
+    """Run git in `root`; any failure is a `LiveError` naming the git command."""
     try:
         result = subprocess.run(
             ["git", *args],
@@ -60,10 +61,10 @@ def branch(root: Path) -> str:
     Without the top check, git walks up from a folder inside another repo and would pull
     that repo instead (the brain's T19).
     """
-    top = _git(root, "rev-parse", "--show-toplevel")
+    top = git(root, "rev-parse", "--show-toplevel")
     if Path(top).resolve() != root.resolve():
         raise LiveError(f"{root} is not a clone of its own (git top is {top})")
-    return _git(root, "rev-parse", "--abbrev-ref", "HEAD")
+    return git(root, "rev-parse", "--abbrev-ref", "HEAD")
 
 
 def on_main(root: Path) -> None:
@@ -94,17 +95,21 @@ def before_direct(root: Path | None = None) -> str | None:
     if not is_live(root):
         return None
     on_main(root)
-    # Consumers may call `direct` in parallel (two styles at once): one pull at a time, or
-    # the second git fails on the first one's fetch.
+    try:
+        pull(root)
+    except LiveError as err:
+        return f"could not pull the live clone, using it as it is: {err}"
+    return None
+
+
+def pull(root: Path) -> None:
+    """`git pull --rebase`, one at a time: consumers may call `direct` in parallel (two
+    styles at once) while a lesson is applied, and a second git fails on the first's fetch."""
     with open(_lock_path(root), "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        try:
-            _git(root, "pull", "--rebase", "--quiet")
-        except LiveError as err:
-            return f"could not pull the live clone, using it as it is: {err}"
-    return None
+        git(root, "pull", "--rebase", "--quiet")
 
 
 def _lock_path(root: Path) -> Path:
     """A lock file inside the clone's git folder, out of the work tree."""
-    return Path(_git(root, "rev-parse", "--absolute-git-dir").strip()) / "director-pull.lock"
+    return Path(git(root, "rev-parse", "--absolute-git-dir").strip()) / "director-pull.lock"

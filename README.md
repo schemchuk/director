@@ -32,7 +32,8 @@ check engine and the first rules (T03), styles catalogue (T04), craft knowledge 
 the model (T06, prompt in [prompts/](prompts/)), live clone (T07: projects call the CLI
 from `~/.local/share/director`, see [docs/consumers.md](docs/consumers.md)), Claude Code plugin
 (T08: skill `direct-a-reel`, MCP tools `direct`, `check`, `styles`, `lessons` in
-[plugin/](plugin/)). Schemas
+[plugin/](plugin/)), lessons (T09: `director lessons apply|list|rollback`, format in
+[src/director/lessons.py](src/director/lessons.py)). Schemas
 and generic samples are in [schema/](schema/); rules in [knowledge/rules/](knowledge/rules/) and
 styles in [knowledge/styles/](knowledge/styles/), each with pass and fail examples in
 [examples/](examples/); direction craft for the model in [knowledge/craft/](knowledge/craft/). A plan is checked by the base rules plus those of its style. See [docs/STATUS.md](docs/STATUS.md).
@@ -53,6 +54,10 @@ uv run director direct schema/samples/script.v1.json --style lively-comedy --out
 
 `uv sync` needs read access to the private `schemchuk/brain` repo (the runner, ADR 003).
 `director direct` calls `claude -p` on the subscription; tests use a fake runner.
+`director lessons apply <lesson.yaml>` works only on a clean `main` (the live clone): it
+writes the lesson's files, runs the knowledge check and `pytest`, then commits and pushes
+or drops (exit 1, logged). `director lessons rollback <id>` reverts one. Tests must not pin
+the current knowledge values: a kept lesson changes them and the suite runs again.
 `--avoid angle:overhead,pov --avoid move:crane,orbit` (on `direct` and `check`) keeps what
 the caller's engine cannot render out of the plan.
 

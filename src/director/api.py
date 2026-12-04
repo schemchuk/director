@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from director import check, contracts, direct, knowledge, live
+from director import check, contracts, direct, knowledge, lessons, live
 
 
 class InputError(Exception):
@@ -110,6 +110,9 @@ def direct_file(
     return Directed(result, warning)
 
 
-def lessons() -> list[dict[str, Any]]:
-    """Kept lessons, newest first. None exist before T09 (lessons apply|list|rollback)."""
-    return []
+def kept_lessons() -> list[dict[str, Any]]:
+    """Lessons in effect now, newest first (rolled-back ones left out)."""
+    try:
+        return [e for e in lessons.history() if e["state"] == "kept"]
+    except live.LiveError:  # an installed package without its git checkout
+        return []
