@@ -7,6 +7,7 @@ the next call. The clone is never a place for task branches: off `main` it refus
 
 from __future__ import annotations
 
+import fcntl
 import os
 import subprocess
 from pathlib import Path
@@ -93,8 +94,17 @@ def before_direct(root: Path | None = None) -> str | None:
     if not is_live(root):
         return None
     on_main(root)
-    try:
-        _git(root, "pull", "--rebase", "--quiet")
-    except LiveError as err:
-        return f"could not pull the live clone, using it as it is: {err}"
+    # Consumers may call `direct` in parallel (two styles at once): one pull at a time, or
+    # the second git fails on the first one's fetch.
+    with open(_lock_path(root), "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            _git(root, "pull", "--rebase", "--quiet")
+        except LiveError as err:
+            return f"could not pull the live clone, using it as it is: {err}"
     return None
+
+
+def _lock_path(root: Path) -> Path:
+    """A lock file inside the clone's git folder, out of the work tree."""
+    return Path(_git(root, "rev-parse", "--absolute-git-dir").strip()) / "director-pull.lock"

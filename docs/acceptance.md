@@ -38,7 +38,7 @@ The old plan fails `line-has-shot` (each of the 6 lines), `not-one-frame`, `payo
 - **AC3 holds for the camera, barely for the rhythm:** action-ad moves the camera in 10 of
   12 shots against 3 of 11, with more low and high angles; mean shot length is close
   (1.17 s against 1.27 s), because both are squeezed into 14 s.
-- **AC4 not shown yet:** the way exists (T07: `direct` from the live clone pulls `main`
+- **AC4 not shown yet** (shown in the second run below): the way exists (T07: `direct` from the live clone pulls `main`
   first), but no rule change has gone through it to the consumer yet. The timing fix below
   is the natural first one.
 - **AC5 open:** the plans hold only stage and camera terms (sizes, angles, moves, frame by
@@ -61,3 +61,30 @@ Proposed fix (needs his word, two repos):
 2. Consumer: `beats` fills each line's `length_s` and `target.length_s` from its timeline
    when the episode is voiced, else leaves them out.
 3. Then the consumer runs `direct` again with no change of its own: that is AC4.
+
+## Second run, with voiced lengths (T15b, consumer T29b)
+
+Same day. The consumer's `beats` now reads its timeline: `script/v1.1`, each line's
+`length_s`, target 17.5 s. Run from the **live clone** (`main` at 8791f28, the rule
+`line-fits` merged there), with no change in the consumer between its T29b and this run.
+
+| | lively-comedy | action-ad |
+|---|---|---|
+| answers | 1 | 1 |
+| check | pass, 9 rules | pass, 9 rules |
+| shots | 9 | 14 |
+| shot length, mean (min-max) | 1.94 s (0.8-2.8) | 1.25 s (0.5-1.8) |
+| line shots against voiced lines | 92-100% | 96-100% |
+| payoff actions | each in its own silent shot | each in its own silent shot |
+| moves | static 5, push_in 2, handheld 2 | push_in 4, handheld 4, truck 2, static 2, dolly, whip_pan |
+
+- **AC1 holds**, and now as timed: no line shot is shorter than its line by more than 8%,
+  inside assembly's 15% stretch.
+- **AC3 holds:** the rhythm differs (mean shot 1.94 s against 1.25 s, 9 shots against 14)
+  as well as the camera.
+- **AC4 holds:** the rule `line-fits` merged on the director's `main` and the next plans
+  from the live clone carry it; the consumer changed nothing for that.
+- **AC5 open** until assembly checks and renders a plan (its T04, T11).
+
+Found on the way: two `direct` calls at once both pulled the live clone and the second git
+failed (the run went on, with a warning). Fixed: one pull at a time under a lock.

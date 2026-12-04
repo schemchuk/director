@@ -130,3 +130,15 @@ def test_where_in_live_clone(
 def test_where_in_dev_checkout(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["where"]) == 0
     assert "dev checkout" in capsys.readouterr().out
+
+
+def test_parallel_pulls_do_not_fail(clone: tuple[Path, Path]) -> None:
+    """Two `direct` calls at once (two styles): one pull waits for the other."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    home, writer = clone
+    _push(writer, "three\n")
+    with ThreadPoolExecutor(4) as pool:
+        warnings = list(pool.map(lambda _: live.before_direct(home), range(4)))
+    assert warnings == [None] * 4
+    assert (home / "a.txt").read_text() == "three\n"
