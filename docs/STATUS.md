@@ -59,7 +59,12 @@ Handoff for the next session (updated 2026-12-04).
   the rules, AC4 and AC5 open. **Found:** line shots are about half the voiced lines (the
   script carries only the 14 s estimate; the reel runs 17.5 s), so assembly would fail both
   plans on stretch.
-- **Next step:** his word on the timing fix (acceptance.md, "Timing"): `script/v1.1` line
-  `length_s` + rule `line-fits` here, Hivewood's `beats` fills it from its timeline; then
-  002 again from the live clone as AC4. Hivewood work goes in a git worktree from its
-  `origin/main`, never in its live checkout (it runs the service, content commits on `main`).
+- **T15b (2026-12-04, PR #13):** `script/v1.1` line `length_s`, rule `line-fits`.
+  Hivewood T29b (schemchuk/hivewood#47) fills it from its timeline. Second run of 002 from
+  the live clone: both styles pass on the first answer, line shots 92-100% of the voiced
+  lines; AC1-AC4 hold (`docs/acceptance.md`), AC5 waits for assembly. Live pull now under a
+  lock (parallel `direct` calls).
+- **Next step:** assembly's T04/T11 take the plans (AC5); then T08-T11 here, in the
+  producer's order. Plans for 002 are not kept here: the consumer makes them again with
+  `hivewood beats` + `director direct --avoid angle:overhead,pov --avoid move:crane,orbit`.
+  Hivewood work goes in a git worktree from its `origin/main`, never in its live checkout.
