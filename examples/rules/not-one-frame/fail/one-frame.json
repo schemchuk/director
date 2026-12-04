@@ -1,0 +1,15 @@
+{
+  "note": "The whole reel in one fixed wide frame, all talk.",
+  "plan": {
+    "contract": "shotplan/v1",
+    "id": "plan-sample-001-lively-comedy-1",
+    "script_id": "sample-001",
+    "style": "lively-comedy",
+    "made_at": "2026-12-04T12:00:00Z",
+    "length_s": 12,
+    "format": {"aspect": "9:16"},
+    "shots": [
+      {"id": "s1", "beat_id": "b1", "start_s": 0, "length_s": 12, "size": "wide", "angle": "eye", "move": "static", "frame": [{"who": "a", "where": "left"}, {"who": "b", "where": "right"}, {"who": "cat", "where": "background"}], "action": "Both argue at the table; behind them the cat eats the slice.", "line_ids": ["l1", "l2", "l3"], "action_ids": ["a1"], "transition": "end"}
+    ]
+  }
+}

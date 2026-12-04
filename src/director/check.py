@@ -1,0 +1,182 @@
+"""The check (ADR 004): deterministic code that passes or fails a shot plan.
+
+A check primitive is a function over a valid plan and its script that returns problems. A
+rule (`knowledge/rules/*.yaml`) picks one primitive and its parameters. New primitives are
+code and come in a reviewed task; learning only picks, tunes and combines them.
+"""
+
+from collections.abc import Callable, Iterable
+from dataclasses import asdict, dataclass
+from typing import Any
+
+Doc = dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Problem:
+    """What a primitive finds: the shot it is about (None for the plan as a whole) and why."""
+
+    shot: str | None
+    why: str
+
+
+@dataclass(frozen=True)
+class Failure:
+    """A problem under the rule that found it."""
+
+    rule: str
+    shot: str | None
+    why: str
+
+    def as_dict(self) -> dict[str, str | None]:
+        return asdict(self)
+
+    def __str__(self) -> str:
+        where = f" [{self.shot}]" if self.shot else ""
+        return f"{self.rule}{where}: {self.why}"
+
+
+@dataclass(frozen=True)
+class Rule:
+    """A rule file of `knowledge/rules/`: its id (the file name), a primitive and its
+    parameters, and the reason the rule exists."""
+
+    id: str
+    primitive: str
+    params: dict[str, Any]
+    reason: str
+
+
+Primitive = Callable[..., list[Problem]]
+PRIMITIVES: dict[str, Primitive] = {}
+
+
+def primitive(fn: Primitive) -> Primitive:
+    PRIMITIVES[fn.__name__] = fn
+    return fn
+
+
+def _ids(items: Iterable[str]) -> str:
+    return ", ".join(items)
+
+
+def _events(script: Doc, kind: str) -> list[Doc]:
+    return [e for b in script["beats"] for e in b["events"] if e["kind"] == kind]
+
+
+@primitive
+def min_shots(plan: Doc, script: Doc, *, count: int = 3) -> list[Problem]:
+    """The reel is not one fixed frame: at least `count` shots."""
+    shots = len(plan["shots"])
+    if shots >= count:
+        return []
+    return [Problem(None, f"{shots} shot(s); at least {count} are needed, not one fixed frame")]
+
+
+@primitive
+def line_has_shot(plan: Doc, script: Doc, *, max_lines: int = 1) -> list[Problem]:
+    """Every spoken line is in a shot that carries at most `max_lines` lines."""
+    problems = []
+    for line in _events(script, "line"):
+        carrying = [s for s in plan["shots"] if line["id"] in s.get("line_ids", [])]
+        if not carrying:
+            problems.append(Problem(None, f"line {line['id']} is in no shot"))
+        elif all(len(s["line_ids"]) > max_lines for s in carrying):
+            shot = carrying[0]
+            others = [i for i in shot["line_ids"] if i != line["id"]]
+            problems.append(
+                Problem(
+                    shot["id"],
+                    f"line {line['id']} shares the shot with {_ids(others)}; give it its own shot",
+                )
+            )
+    return problems
+
+
+@primitive
+def payoff_has_shot(plan: Doc, script: Doc, *, silent: bool = True) -> list[Problem]:
+    """Every silent payoff of the script is shown; with `silent`, in a shot with no lines."""
+    problems = []
+    for action in _events(script, "action"):
+        if not action.get("payoff", False):
+            continue
+        showing = [s for s in plan["shots"] if action["id"] in s.get("action_ids", [])]
+        if not showing:
+            problems.append(Problem(None, f"silent payoff {action['id']} is shown in no shot"))
+        elif silent and all(s.get("line_ids") for s in showing):
+            shot = showing[0]
+            problems.append(
+                Problem(
+                    shot["id"],
+                    f"silent payoff {action['id']} shares the shot with lines "
+                    f"{_ids(shot['line_ids'])}; show it in its own shot",
+                )
+            )
+    return problems
+
+
+@primitive
+def total_length(
+    plan: Doc, script: Doc, *, tolerance: float = 0.1, gap_s: float = 0.05
+) -> list[Problem]:
+    """The plan runs the script's length (within `tolerance`, a share of it) and its shots
+    follow each other with no gap or overlap over `gap_s` up to the plan's end."""
+    problems = []
+    target = script["target"]["length_s"]
+    length = plan["length_s"]
+    if abs(length - target) > tolerance * target:
+        problems.append(
+            Problem(
+                None,
+                f"the plan runs {length:g} s; the script asks {target:g} s "
+                f"(within {tolerance:.0%})",
+            )
+        )
+    shots = plan["shots"]
+    for before, shot in zip(shots, shots[1:], strict=False):
+        end = before["start_s"] + before["length_s"]
+        if abs(shot["start_s"] - end) > gap_s:
+            word = "gap" if shot["start_s"] > end else "overlap"
+            problems.append(
+                Problem(
+                    shot["id"],
+                    f"starts at {shot['start_s']:g} s but the shot before ends at {end:g} s "
+                    f"({word})",
+                )
+            )
+    last = shots[-1]
+    end = last["start_s"] + last["length_s"]
+    if abs(end - length) > gap_s:
+        problems.append(
+            Problem(last["id"], f"the last shot ends at {end:g} s but the plan runs {length:g} s")
+        )
+    return problems
+
+
+@primitive
+def hook_first(plan: Doc, script: Doc) -> list[Problem]:
+    """The first shot starts at 0 s and shows the hook beat (role `hook`; with none, the
+    first beat)."""
+    hooks = [b["id"] for b in script["beats"] if b.get("role") == "hook"]
+    hooks = hooks or [script["beats"][0]["id"]]
+    first = plan["shots"][0]
+    problems = []
+    if first["start_s"] != 0:
+        problems.append(Problem(first["id"], f"the first shot starts at {first['start_s']:g} s"))
+    if first["beat_id"] not in hooks:
+        problems.append(
+            Problem(
+                first["id"],
+                f"the first shot shows beat {first['beat_id']}, not the hook {_ids(hooks)}",
+            )
+        )
+    return problems
+
+
+def run(plan: Doc, script: Doc, rules: Iterable[Rule]) -> list[Failure]:
+    """Check a valid plan against its valid script. No failures means pass."""
+    failures = []
+    for rule in rules:
+        for problem in PRIMITIVES[rule.primitive](plan, script, **rule.params):
+            failures.append(Failure(rule.id, problem.shot, problem.why))
+    return failures

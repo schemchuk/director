@@ -1,0 +1,7 @@
+# Spec F2: every silent payoff written in the script is shown in its own shot.
+primitive: payoff_has_shot
+params:
+  silent: true
+reason: >-
+  The joke written without words is the payoff. If no shot shows it, or talk covers it,
+  the viewer never gets it.

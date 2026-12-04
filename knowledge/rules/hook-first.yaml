@@ -1,0 +1,5 @@
+# Short vertical reels are won or lost in the first second.
+primitive: hook_first
+reason: >-
+  Viewers decide in the first second. The first shot starts at 0 s and shows the hook,
+  not a slow establishing view.

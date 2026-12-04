@@ -16,6 +16,8 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
+from director.resources import data_dir
+
 KINDS = {"script": "script", "plan": "shotplan", "findings": "findings"}
 
 _CONTRACT = re.compile(r"^(?P<name>[a-z]+)/v(?P<major>[0-9]+)(\.[0-9]+)?$")
@@ -40,12 +42,7 @@ class Contract:
 
 
 def schema_dir() -> Path:
-    """The `schema/` folder: inside the installed package, else at the repo root."""
-    here = Path(__file__).resolve().parent
-    for candidate in (here / "schema", here.parents[1] / "schema"):
-        if candidate.is_dir():
-            return candidate
-    raise FileNotFoundError("schema folder not found next to the director package")
+    return data_dir("schema")
 
 
 def known(name: str) -> list[int]:

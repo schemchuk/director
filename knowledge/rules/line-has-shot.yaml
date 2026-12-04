@@ -1,0 +1,7 @@
+# Spec F2: every spoken line has its own shot (it may carry a reaction to it too).
+primitive: line_has_shot
+params:
+  max_lines: 1
+reason: >-
+  Each line lands when the frame is chosen for it: the speaker, or the one it hits. Lines
+  piled into one shot turn the reel into a radio play.
