@@ -1,8 +1,11 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-03).
+Handoff for the next session (updated 2026-12-04).
 
-- **Gate:** 4, tasks. Architecture and ADRs 001-009 approved 2026-12-01.
+- **Gate:** 5, code. Tasks approved ("так" 2026-12-04, PR #4, checked against the
+  producer's needs: T01-T06 first).
+- **Done:** T01 (PR #5, 2026-12-04): package, CLI `director --version`, ruff, mypy strict,
+  pytest, pre-commit, CI (tests + gitleaks). No `brain` dependency yet: pinned in T06.
 - **Born from:** Hivewood session 2026-12-01 (reel 002 felt bland; see BRIEF.md).
 - **Skills installed in `~/.claude/skills` for this work (2026-12-01):** `cinematic-director`
   (DirectorSKILL c65ae0d, MIT) and `threejs-*` (CloudAI-X/threejs-skills 0e18186, MIT).
@@ -11,7 +14,7 @@ Handoff for the next session (updated 2026-12-03).
   (services, `.venv`, brain `projects.toml`, Claude memory paths).
 - **Producer** (`../producer`, `schemchuk/producer`): one of the director's learning sources.
   Its findings come as `findings/v1` (`schema/findings.v1.json`, ADR 010, 2026-12-03).
-- **Led by the producer (2026-12-03, his word):** the producer directs the team and may change
-  this repo; the task order follows its needs. Review `docs/03-tasks.md` with that in mind
-  before his "так".
-- **Next step:** get "так" on `docs/03-tasks.md`, then T01. After T07, open `assembly` with its own interview (he agreed with the plan in chat 2026-12-01).
+- **Led by the producer (2026-12-03, his word):** it directs the team and may change this
+  repo; the task order follows its needs.
+- **Next step:** T02, contracts `script/v1` and `shotplan/v1`. After T07, open `assembly`
+  with its own interview (he agreed with the plan in chat 2026-12-01).
