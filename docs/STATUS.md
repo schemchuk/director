@@ -12,8 +12,12 @@ Handoff for the next session (updated 2026-12-04).
   an action with `payoff: true`; a beat may have `role` (`hook`, `payoff`, ...) for T03.
   T03 (PR #7, 2026-12-04): `director.check` primitives, five rules in `knowledge/rules/`
   with pass/fail examples in `examples/rules/`, `director check <plan> --script <s>
-  [--json]` (exit 0 pass, 1 fail, 2 invalid); dependency `pyyaml`. Rules have no per-style
-  parameters yet: T04 adds them.
+  [--json]` (exit 0 pass, 1 fail, 2 invalid); dependency `pyyaml`.
+  T04 (PR #8, 2026-12-04): `knowledge/styles/{lively-comedy,action-ad}.yaml` (choices in
+  words and lists for the T06 prompt; `rules` tune base rules or add `<style>/<id>` rules),
+  primitives `shot_length_range`, `cut_rhythm`, `examples/styles/`, `director styles
+  [--json]`; `check` judges by the plan's `style` or `--style`. The ad's final packshot is
+  guidance only, no primitive checks it yet.
 - **Born from:** Hivewood session 2026-12-01 (reel 002 felt bland; see BRIEF.md).
 - **Skills installed in `~/.claude/skills` for this work (2026-12-01):** `cinematic-director`
   (DirectorSKILL c65ae0d, MIT) and `threejs-*` (CloudAI-X/threejs-skills 0e18186, MIT).
@@ -24,6 +28,7 @@ Handoff for the next session (updated 2026-12-04).
   Its findings come as `findings/v1` (`schema/findings.v1.json`, ADR 010, 2026-12-03).
 - **Led by the producer (2026-12-03, his word):** it directs the team and may change this
   repo; the task order follows its needs.
-- **Next step:** T04, styles catalogue (spec F3): two styles, `shot_length_range`,
-  `cut_rhythm`, per-style rule parameters, `director styles`. After T07, open `assembly`
+- **Next step:** T05, craft knowledge: `knowledge/craft/*.md` rewritten from DirectorSKILL,
+  hooks, reaction shots, silent payoffs; openings from `yt-script`, shot lists from
+  `cinematic-director` (MIT, credited in `NOTICE`); no consumer's world. After T07, open `assembly`
   with its own interview (he agreed with the plan in chat 2026-12-01).
