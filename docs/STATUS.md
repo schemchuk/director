@@ -43,6 +43,10 @@ Handoff for the next session (updated 2026-12-04).
   Its findings come as `findings/v1` (`schema/findings.v1.json`, ADR 010, 2026-12-03).
 - **Led by the producer (2026-12-03, his word):** it directs the team and may change this
   repo; the task order follows its needs.
-- **Next step:** T08, Claude Code plugin with a skill and MCP tools `direct`, `check`,
-  `styles` run from the live clone (the brain's `plugin/` is the model). He agreed
-  (2026-12-01) to open `assembly` with its own interview after T07: ask him when.
+- **Assembly (2026-12-04):** interview round 1 asked here; the producer, asked by a
+  read-only session in its repo, agreed and set the order: assembly gates 1-4 now (its own
+  folder `../assembly`, local git, BRIEF.md + round 1), the director's T15 alongside as its
+  first real input, then T08-T11. It also noted the director's scope (short vertical,
+  10-60 s) must widen later for its channels (16:9, long, narration): a change by our gates.
+- **Next step:** T15 (reel 002 as `script/v1` in Hivewood, by its gates, then `direct` and
+  `check` here) while assembly's interview goes on in its own window.
