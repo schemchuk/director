@@ -1,6 +1,6 @@
 # 03 — Tasks
 
-Status: draft, waiting for his "так" (gate 4). Source: `docs/02-architecture.md`, ADRs 001-009.
+Status: approved ("так" 2026-12-04, gate 4 closed; H2 given the same day). Source: `docs/02-architecture.md`, ADRs 001-009.
 One task = one branch `feat/<id>-<slug>` = one PR under ~400 changed non-test lines.
 Tests never call Claude, Telegram or the web: fake runners and recorded answers.
 Spec acceptance criteria are marked AC1..AC10. The schema `findings/v1` is already in
