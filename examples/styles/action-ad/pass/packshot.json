@@ -1,0 +1,179 @@
+{
+  "plan": {
+    "contract": "shotplan/v1",
+    "id": "plan-sample-001-action-ad-2",
+    "script_id": "sample-001",
+    "style": "action-ad",
+    "made_at": "2026-12-04T12:00:00Z",
+    "length_s": 12,
+    "format": {
+      "aspect": "9:16"
+    },
+    "shots": [
+      {
+        "id": "s1",
+        "beat_id": "b1",
+        "start_s": 0,
+        "length_s": 1.5,
+        "size": "insert",
+        "angle": "high",
+        "move": "push_in",
+        "frame": [
+          {
+            "who": "a",
+            "where": "left"
+          },
+          {
+            "who": "b",
+            "where": "right"
+          }
+        ],
+        "action": "Two hands slam onto the last slice's plate.",
+        "line_ids": [
+          "l1"
+        ],
+        "transition": "smash_cut"
+      },
+      {
+        "id": "s2",
+        "beat_id": "b1",
+        "start_s": 1.5,
+        "length_s": 1.5,
+        "size": "close",
+        "angle": "eye",
+        "move": "whip_pan",
+        "frame": [
+          {
+            "who": "b",
+            "where": "center"
+          }
+        ],
+        "action": "Whip to B, who snaps back.",
+        "line_ids": [
+          "l2"
+        ],
+        "transition": "cut"
+      },
+      {
+        "id": "s3",
+        "beat_id": "b1",
+        "start_s": 3,
+        "length_s": 1,
+        "size": "extreme_close",
+        "angle": "eye",
+        "move": "push_in",
+        "frame": [
+          {
+            "who": "a",
+            "where": "center"
+          }
+        ],
+        "action": "A's eyes narrow.",
+        "transition": "cut"
+      },
+      {
+        "id": "s4",
+        "beat_id": "b2",
+        "start_s": 4,
+        "length_s": 1.5,
+        "size": "medium",
+        "angle": "low",
+        "move": "handheld",
+        "frame": [
+          {
+            "who": "a",
+            "where": "left"
+          },
+          {
+            "who": "b",
+            "where": "right"
+          }
+        ],
+        "action": "Faces close; A raises a fist.",
+        "line_ids": [
+          "l3"
+        ],
+        "transition": "match_cut"
+      },
+      {
+        "id": "s5",
+        "beat_id": "b2",
+        "start_s": 5.5,
+        "length_s": 1,
+        "size": "insert",
+        "angle": "eye",
+        "move": "zoom",
+        "frame": [
+          {
+            "who": "a",
+            "where": "left"
+          },
+          {
+            "who": "b",
+            "where": "right"
+          }
+        ],
+        "action": "Two fists shake: rock, paper...",
+        "transition": "cut"
+      },
+      {
+        "id": "s6",
+        "beat_id": "b3",
+        "start_s": 6.5,
+        "length_s": 2,
+        "size": "close",
+        "angle": "low",
+        "move": "dolly",
+        "frame": [
+          {
+            "who": "cat",
+            "where": "center"
+          }
+        ],
+        "action": "The cat drags the plate off the table and eats.",
+        "action_ids": [
+          "a1"
+        ],
+        "sound": "loud chewing",
+        "transition": "smash_cut"
+      },
+      {
+        "id": "s7",
+        "beat_id": "b3",
+        "start_s": 8.5,
+        "length_s": 1.5,
+        "size": "wide",
+        "angle": "eye",
+        "move": "truck",
+        "frame": [
+          {
+            "who": "a",
+            "where": "left"
+          },
+          {
+            "who": "b",
+            "where": "right"
+          },
+          {
+            "who": "cat",
+            "where": "foreground"
+          }
+        ],
+        "action": "Both freeze mid-game.",
+        "transition": "cut"
+      },
+      {
+        "id": "s8",
+        "beat_id": "b3",
+        "start_s": 10,
+        "length_s": 2,
+        "size": "insert",
+        "angle": "overhead",
+        "move": "static",
+        "frame": [],
+        "action": "Packshot: the empty plate, licked clean.",
+        "transition": "end"
+      }
+    ]
+  }
+}
