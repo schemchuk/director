@@ -29,6 +29,10 @@ Handoff for the next session (updated 2026-12-04).
   `brain` pinned to `31057e7`; CI reads the private repo with `BRAIN_READ_TOKEN`
   (fine-grained, Contents read-only on `schemchuk/brain`, expires 2027-12-04). Live smoke:
   the sample passes in both styles on the first answer.
+  T07 (PR #11, 2026-12-04): `director.live`; live clone set up at `~/.local/share/director`
+  (`uv sync` done). Before `direct` from it: on `main` or refuse (exit 2), then pull
+  (rebase); offline only warns. `director where`; `docs/consumers.md`. Live: `direct` from a
+  folder outside the repo passed on the first answer through the clone.
 - **Born from:** Hivewood session 2026-12-01 (reel 002 felt bland; see BRIEF.md).
 - **Skills installed in `~/.claude/skills` for this work (2026-12-01):** `cinematic-director`
   (DirectorSKILL c65ae0d, MIT) and `threejs-*` (CloudAI-X/threejs-skills 0e18186, MIT).
@@ -39,7 +43,6 @@ Handoff for the next session (updated 2026-12-04).
   Its findings come as `findings/v1` (`schema/findings.v1.json`, ADR 010, 2026-12-03).
 - **Led by the producer (2026-12-03, his word):** it directs the team and may change this
   repo; the task order follows its needs.
-- **Next step:** T07, live clone: `~/.local/share/director` always on `main`; `director`
-  pulls (rebase) before `direct` when run from it and refuses to write off `main`;
-  `docs/consumers.md` (how a project calls the CLI and pins the contract major). After T07,
-  open `assembly` with its own interview (he agreed with the plan in chat 2026-12-01).
+- **Next step:** T08, Claude Code plugin with a skill and MCP tools `direct`, `check`,
+  `styles` run from the live clone (the brain's `plugin/` is the model). He agreed
+  (2026-12-01) to open `assembly` with its own interview after T07: ask him when.
