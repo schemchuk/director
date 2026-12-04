@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "director"
+version = "0.1.0"
+description = "Director of an AI video studio: turns a script into a checked, engine-agnostic shot plan"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Volodymyr Shemchuk" }]
+requires-python = ">=3.12"
+# The brain package (shared Claude runner, Telegram client) is pinned to a commit in T06,
+# the first task that calls a model (ADR 003). Until then the core has no dependencies.
+dependencies = []
+
+[project.scripts]
+director = "director.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pre-commit>=3.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/director"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]

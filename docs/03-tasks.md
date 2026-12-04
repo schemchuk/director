@@ -18,9 +18,10 @@ reads the same `stats/v1` files as the producer.
 
 ### T01 — Project skeleton and CI
 - `pyproject.toml` (Python 3.12, uv), package `src/director/`, CLI `director --version`,
-  ruff, mypy strict, pytest, pre-commit with the brain's leak guard, `brain` pinned to a
-  commit, MIT `LICENSE`, `NOTICE` crediting DirectorSKILL, README (what, why, status).
-- GitHub Actions: lint, types, tests, leak guard. Needs his OK before merge (workflow file).
+  ruff, mypy strict, pytest, pre-commit, MIT `LICENSE`, `NOTICE` crediting DirectorSKILL, README (what, why, status).
+- GitHub Actions: lint, types, tests, gitleaks. Needs his OK before merge (workflow file).
+- The brain's leak guard on his words is off by his choice (brain, 2026-12-02); secrets are
+  guarded by gitleaks. `brain` is pinned in T06, the first task that calls a model.
 - **Done when:** CI is green on the PR; `uv run director --version` works.
 
 ### T02 — Contracts `script/v1` and `shotplan/v1` (ADR 002)
@@ -52,11 +53,11 @@ reads the same `stats/v1` files as the producer.
   DirectorSKILL (credited in `NOTICE`), plus notes on hooks, reaction shots and silent
   payoffs. Opening guidance from `yt-script` and shot-list guidance from
   `cinematic-director` (both MIT, text only, credited), as the producer's team plan asks. Only what the direct prompt needs; no consumer's world.
-- **Done when:** each file is linked from the direct prompt in T06; leak guard passes.
+- **Done when:** each file is linked from the direct prompt in T06; no consumer's heroes or world.
 
 ### T06 — Direct: script to checked plan (spec F1, F2)
 - Prompt `prompts/direct.md` + answer schema; `director direct <script> --style <s>
-  --contract v1` through `brain.claude`; check; failures go back to the model; at most 3
+  --contract v1` through `brain.claude` (`brain` pinned to a commit here); check; failures go back to the model; at most 3
   rewrites; then the plan and its failure list. Plan id, style, contract in the output.
 - **Tests (fake runner):** a good first answer passes at once; a bad one is rewritten and
   passes; three bad ones end with failures and no "ok".

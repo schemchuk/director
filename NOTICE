@@ -1,0 +1,9 @@
+director
+Copyright (c) 2026 Volodymyr Shemchuk. MIT License (see LICENSE).
+
+Third-party knowledge
+---------------------
+
+Direction craft in knowledge/craft/ is rewritten from DirectorSKILL
+(https://github.com/wuwangzhang1216/DirectorSKILL, commit c65ae0d), MIT License,
+Copyright (c) its authors. Each file that draws on it names it at the top.

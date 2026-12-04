@@ -85,7 +85,8 @@ already proved (the `claude -p` runner, the Telegram client, the data clone, the
 
 - The model never edits code or tests; lessons touch `knowledge/` only, skills touch
   `plugin/skills/vendor/` and `skills.lock.yaml` only. Both are checked by CI on every push.
-- The brain's leak guard runs here (pre-commit + CI), as in every public repo.
+- Secrets are guarded by gitleaks (pre-commit hooks + CI). The brain's leak guard on his
+  words is off by his choice (brain, 2026-12-02).
 - Secrets (bot token) only in `.env`; nothing is bought without his "так".
 
 ## Costs
