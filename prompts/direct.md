@@ -25,8 +25,11 @@ software settings.
 
 ## How to direct
 
-- Every line of the script is in exactly one shot, and that shot carries no other line.
-  Frame it on the speaker or on the one the line hits.
+- Every line of the script is in one shot that carries no other line. Frame it on the
+  speaker or on the one the line hits. A line longer than the style lets a shot run goes
+  on over the next shot (a reaction, the one it hits), which also carries no other line.
+- A line with `length_s` takes that long to say: its shot runs at least that long. Put the
+  pace in the shots between lines (reactions, inserts, the payoff), not in cutting a line short.
 - Every silent payoff (an action with `payoff: true`) gets its own shot with no lines,
   held long enough to read. Set it up before; close on a short reaction if time allows.
 - The first shot shows the hook beat and starts at 0 s.

@@ -124,6 +124,13 @@ reads the same `stats/v1` files as the producer.
   `stats/v1` export fills its plan id field from the plan (its task).
 - **Done when:** AC1, AC2, AC3, AC4, AC5 hold; the result is in the doc.
 
+### T15b — Lines that fit their shots (his "так" 2026-12-04, from T15)
+- `script/v1.1`: optional line `length_s` (how long the voiced line takes). Rule `line-fits`
+  (tolerance 0.1): the shots carrying a line run at least that long; a line longer than the
+  style's shot may run over consecutive shots carrying no other line. Prompt told.
+- **Done when:** pass and fail examples; reel 002 with its voiced lengths, directed again
+  from the live clone with no change in the consumer after its own task, passes (AC4).
+
 ## His steps
 
 - **H1:** a new bot in BotFather (name "режисер"), token into `.env` (guide with a link at

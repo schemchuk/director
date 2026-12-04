@@ -1,0 +1,131 @@
+{
+  "note": "Line l1 takes 2.2 s to say, but its shot s1 runs 1.2 s; s2 starts earlier to keep the length.",
+  "plan": {
+    "contract": "shotplan/v1",
+    "id": "plan-sample-001-lively-comedy-1",
+    "script_id": "sample-001",
+    "style": "lively-comedy",
+    "made_at": "2026-12-04T12:00:00Z",
+    "length_s": 12,
+    "format": {
+      "aspect": "9:16"
+    },
+    "shots": [
+      {
+        "id": "s1",
+        "beat_id": "b1",
+        "start_s": 0,
+        "length_s": 1.2,
+        "size": "insert",
+        "angle": "high",
+        "move": "push_in",
+        "frame": [
+          {
+            "who": "a",
+            "where": "left"
+          },
+          {
+            "who": "b",
+            "where": "right"
+          }
+        ],
+        "action": "Two hands land on the same plate from both sides.",
+        "line_ids": [
+          "l1"
+        ],
+        "sound": "plate scrape",
+        "transition": "cut"
+      },
+      {
+        "id": "s2",
+        "beat_id": "b1",
+        "start_s": 1.2,
+        "length_s": 3.8,
+        "size": "close",
+        "angle": "eye",
+        "move": "static",
+        "frame": [
+          {
+            "who": "b",
+            "where": "center"
+          }
+        ],
+        "action": "B answers, eyes narrowed.",
+        "line_ids": [
+          "l2"
+        ],
+        "transition": "cut"
+      },
+      {
+        "id": "s3",
+        "beat_id": "b2",
+        "start_s": 5,
+        "length_s": 3,
+        "size": "medium",
+        "angle": "eye",
+        "move": "push_in",
+        "frame": [
+          {
+            "who": "a",
+            "where": "left"
+          },
+          {
+            "who": "b",
+            "where": "right"
+          },
+          {
+            "who": "cat",
+            "where": "background"
+          }
+        ],
+        "action": "Faces close; A raises a fist for the game. The cat watches behind them.",
+        "line_ids": [
+          "l3"
+        ],
+        "transition": "cut"
+      },
+      {
+        "id": "s4",
+        "beat_id": "b3",
+        "start_s": 8,
+        "length_s": 2.5,
+        "size": "close",
+        "angle": "low",
+        "move": "static",
+        "frame": [
+          {
+            "who": "cat",
+            "where": "center"
+          }
+        ],
+        "action": "The cat pulls the plate off the table and eats.",
+        "action_ids": [
+          "a1"
+        ],
+        "sound": "loud chewing",
+        "transition": "smash_cut"
+      },
+      {
+        "id": "s5",
+        "beat_id": "b3",
+        "start_s": 10.5,
+        "length_s": 1.5,
+        "size": "medium",
+        "angle": "eye",
+        "move": "static",
+        "frame": [
+          {
+            "who": "a",
+            "where": "left"
+          },
+          {
+            "who": "b",
+            "where": "right"
+          }
+        ],
+        "action": "Both freeze mid-game and look down at the empty plate.",
+        "transition": "end"
+      }
+    ]
+  }
+}

@@ -21,6 +21,7 @@ def example_id(item: tuple[check.Rule, knowledge.Example]) -> str:
 def test_rules_load() -> None:
     assert [r.id for r in RULES] == [
         "hook-first",
+        "line-fits",
         "line-has-shot",
         "not-one-frame",
         "payoff-has-shot",
@@ -102,7 +103,7 @@ def cli(*args: str) -> list[str]:
 
 def test_cli_check_passes_the_sample(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["check", *cli()]) == 0
-    assert capsys.readouterr().out.endswith(": pass (lively-comedy, 7 rules)\n")
+    assert capsys.readouterr().out.endswith(": pass (lively-comedy, 8 rules)\n")
 
 
 def test_cli_check_fails_with_reasons(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

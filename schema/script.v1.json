@@ -102,7 +102,12 @@
         "id": { "$ref": "#/$defs/id" },
         "speaker": { "description": "A cast id.", "$ref": "#/$defs/id" },
         "text": { "type": "string", "minLength": 1 },
-        "delivery": { "description": "How it is said.", "type": "string", "maxLength": 200 }
+        "delivery": { "description": "How it is said.", "type": "string", "maxLength": 200 },
+        "length_s": {
+          "description": "How long the line takes to say, in seconds, when the consumer knows (a voiced line). Since script/v1.1; the shots carrying it must run at least this long.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
       }
     },
     "action": {

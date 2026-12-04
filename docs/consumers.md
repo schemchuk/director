@@ -50,6 +50,10 @@ Relative paths are read from the folder the project calls from.
 `transition` values, e.g. `--avoid angle:overhead,pov --avoid move:crane,orbit`. The model
 is told, and a plan still using one fails the rule `avoid` by shot id.
 
+When your lines are voiced, give each line's `length_s` (seconds, `script/v1.1`) and the
+voiced reel's length as `target.length_s`: the rule `line-fits` then keeps every line's
+shots at least as long as the line.
+
 ## Pinning the contract major
 
 - Always pass `--contract v1` to `direct`, and keep the major your code reads in one place.
