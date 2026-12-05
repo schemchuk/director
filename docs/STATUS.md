@@ -120,7 +120,19 @@ Handoff for the next session (updated 2026-12-05).
   small), web kept 1 (`craft-ad-structure-abcd`, `knowledge/craft/ad-structure.md`, Google
   ABCDs, commit 3c76cd1 pushed by the live clone); the report reached him in Telegram.
   First real lesson in the director.
-- **Next step:** T14 (skills: find, check, vendor, propose). Assembly's T04/T11 take the plans (AC5).
+- **T14 (PR #21, 2026-12-05):** `director skills find|add|list` (`director.skills`,
+  `prompts/skill-review.md`, `prompts/skill-find.md`): license file (MIT, Apache-2.0, BSD,
+  CC0), static scan, model review for hidden instructions; clean = vendored into
+  `plugin/skills/vendor/<name>/` + line in `skills.lock.yaml`, one commit under the suite,
+  pushed (remove: `git revert`); key, account or paid need = proposal through the bot.
+  Plugin manifest reads `./skills/vendor/`. Live in a scratch clone: Apache skill kept, a
+  hidden HTML-comment order refused, a paid renderer proposed, `find` vendored an MIT
+  captions skill in 2 min. Live clone: no vendored skill yet (none needed so far).
+  Not built: a run that lacks a capability writing a need by itself (architecture "Skill
+  need"); `find` is called by hand or by a session for now.
+- **Next step:** all tasks T01-T15 done. Assembly's T04/T11 take the plans (AC5, the last
+  open AC). Then the producer's next needs (scope beyond short vertical: 16:9, long,
+  narration) go back through the gates.
   Plans for 002 are not kept here: the consumer makes them again with `hivewood beats` +
   `director direct --avoid angle:overhead,pov --avoid move:crane,orbit`.
   Hivewood work goes in a git worktree from its `origin/main`, never in its live checkout.
