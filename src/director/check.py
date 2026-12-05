@@ -120,24 +120,57 @@ def payoff_has_shot(plan: Doc, script: Doc, *, silent: bool = True) -> list[Prob
     return problems
 
 
+# What a consumer's edit adds around speech (assembly's timing, its ADR 004): a breath
+# between two lines in one shot and a tail after a shot's last line. Speech is never cut.
+BREATH_S = 0.25
+TAIL_S = 0.25
+_EPSILON_S = 0.005  # rounding of plan seconds
+
+
+def line_need(
+    shot: Doc, lengths: dict[str, float], *, breath_s: float = BREATH_S, tail_s: float = TAIL_S
+) -> float | None:
+    """How long a shot must run to say its lines in full: the lines, a breath between two,
+    a tail after the last. None when the shot has no line with a known length."""
+    said = [lengths[i] for i in shot.get("line_ids", []) if i in lengths]
+    if not said:
+        return None
+    return sum(said) + breath_s * (len(said) - 1) + tail_s
+
+
+def _line_lengths(script: Doc) -> dict[str, float]:
+    lines = (e for b in script.get("beats", []) for e in b["events"] if e["kind"] == "line")
+    return {e["id"]: e["length_s"] for e in lines if "length_s" in e}
+
+
 @primitive
-def line_fits(plan: Doc, script: Doc, *, tolerance: float = 0.1) -> list[Problem]:
-    """The shots carrying a line with `length_s` run at least that long, less `tolerance`
-    (a share of the line). Lines without a length are not judged."""
+def line_fits(
+    plan: Doc,
+    script: Doc,
+    *,
+    tolerance: float = 0.0,
+    breath_s: float = BREATH_S,
+    tail_s: float = TAIL_S,
+) -> list[Problem]:
+    """A shot carrying lines with `length_s` runs at least those lines, `breath_s` between
+    two of them and `tail_s` after the last, less `tolerance` (a share of that need).
+    Lines without a length are not judged."""
+    lengths = _line_lengths(script)
     problems = []
-    for line in _events(script, "line"):
-        need = line.get("length_s")
+    for shot in plan["shots"]:
+        need = line_need(shot, lengths, breath_s=breath_s, tail_s=tail_s)
         if need is None:
             continue
-        carrying = [s for s in plan["shots"] if line["id"] in s.get("line_ids", [])]
-        if not carrying:
-            continue  # line-has-shot names it
-        got = sum(s["length_s"] for s in carrying)
-        if got < need * (1 - tolerance):
+        got = shot["length_s"]
+        if got < need * (1 - tolerance) - _EPSILON_S:
+            said = [i for i in shot["line_ids"] if i in lengths]
             problems.append(
                 Problem(
-                    carrying[0]["id"],
-                    f"line {line['id']} takes {need:g} s to say; its shot(s) run {got:g} s",
+                    shot["id"],
+                    f"runs {got:g} s; lines {_ids(said)} take "
+                    f"{sum(lengths[i] for i in said):g} s to say and need {need:.2f} s with "
+                    f"{tail_s:g} s after the last"
+                    + (f" and {breath_s:g} s between them" if len(said) > 1 else ""),
                 )
             )
     return problems
@@ -205,17 +238,20 @@ def hook_first(plan: Doc, script: Doc) -> list[Problem]:
 def shot_length_range(
     plan: Doc, script: Doc, *, min_s: float = 0.5, max_s: float = 4.0
 ) -> list[Problem]:
-    """Every shot runs between `min_s` and `max_s`: the style's pace, shot by shot."""
+    """Every shot runs between `min_s` and `max_s`: the style's pace, shot by shot. A shot
+    carrying lines may run past `max_s` as long as its lines need (see `line_need`)."""
+    lengths = _line_lengths(script)
     problems = []
     for shot in plan["shots"]:
         length = shot["length_s"]
+        need = line_need(shot, lengths) or 0.0
         if length < min_s:
             problems.append(
                 Problem(
                     shot["id"], f"runs {length:g} s; the style holds a shot {min_s:g} s or more"
                 )
             )
-        elif length > max_s:
+        elif length > max(max_s, need + TAIL_S) + _EPSILON_S:
             problems.append(
                 Problem(shot["id"], f"runs {length:g} s; the style cuts by {max_s:g} s")
             )
@@ -227,10 +263,18 @@ def cut_rhythm(
     plan: Doc, script: Doc, *, mean_max_s: float = 3.0, same_size_run: int = 2
 ) -> list[Problem]:
     """The cuts keep a beat: the mean shot runs at most `mean_max_s`, and at most
-    `same_size_run` shots in a row share one size (0 turns that part off)."""
+    `same_size_run` shots in a row share one size (0 turns that part off). Speech sets its
+    own pace: the time a line shot needs beyond `mean_max_s` (see `line_need`) is left out
+    of the mean."""
     problems = []
     shots = plan["shots"]
-    mean = sum(s["length_s"] for s in shots) / len(shots)
+    lengths = _line_lengths(script)
+
+    def paced(shot: Doc) -> float:
+        need = line_need(shot, lengths) or 0.0
+        return float(shot["length_s"]) - max(0.0, need - mean_max_s)
+
+    mean = sum(paced(s) for s in shots) / len(shots)
     if mean > mean_max_s:
         problems.append(
             Problem(

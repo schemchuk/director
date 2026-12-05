@@ -18,7 +18,7 @@
       "summary": "One slice of cake left; both reach for it.",
       "events": [
         { "kind": "line", "id": "l1", "speaker": "a", "text": "That slice is mine. I bought the cake.", "length_s": 2.2 },
-        { "kind": "line", "id": "l2", "speaker": "b", "text": "And I baked it, so it is mine.", "length_s": 2.3 }
+        { "kind": "line", "id": "l2", "speaker": "b", "text": "And I baked it, so it is mine.", "length_s": 2.2 }
       ]
     },
     {

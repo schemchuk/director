@@ -1,6 +1,7 @@
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -127,3 +128,57 @@ def test_cli_check_refuses_an_invalid_plan(
     plan.write_text('{"contract": "shotplan/v9"}', encoding="utf-8")
     assert main(["check", str(plan), "--script", str(SAMPLES / "script.v1.json")]) == 2
     assert "unknown major" in capsys.readouterr().err
+
+
+def _line_plan(*shots: tuple[float, list[str]]) -> dict[str, object]:
+    out, start = [], 0.0
+    for i, (length, lines) in enumerate(shots, 1):
+        out.append({"id": f"s{i}", "start_s": start, "length_s": length, "line_ids": lines})
+        start += length
+    return {"shots": out}
+
+
+_LINES = {
+    "beats": [
+        {
+            "events": [
+                {"kind": "line", "id": "l0", "length_s": 2.1},
+                {"kind": "line", "id": "l1", "length_s": 1.0},
+                {"kind": "line", "id": "l2"},
+            ]
+        }
+    ]
+}
+
+
+def test_line_fits_wants_a_tail_after_the_line() -> None:
+    # Issue #24: reel 002's s2 ran 1.9 s for a 2.1 s line; the edit needs 2.35 s.
+    assert check.line_fits(_line_plan((1.9, ["l0"])), _LINES)
+    assert check.line_fits(_line_plan((2.1, ["l0"])), _LINES)
+    assert not check.line_fits(_line_plan((2.35, ["l0"])), _LINES)
+
+
+def test_line_fits_adds_a_breath_between_two_lines() -> None:
+    # 2.1 + 0.25 + 1.0 + 0.25 = 3.6
+    [problem] = check.line_fits(_line_plan((3.5, ["l0", "l1"])), _LINES)
+    assert problem.shot == "s1" and "0.25 s between them" in problem.why
+    assert not check.line_fits(_line_plan((3.6, ["l0", "l1"])), _LINES)
+
+
+def test_line_fits_skips_lines_without_a_length() -> None:
+    assert not check.line_fits(_line_plan((0.5, ["l2"])), _LINES)
+
+
+def test_shot_length_range_lets_a_line_shot_hold_its_line() -> None:
+    plan = _line_plan((2.35, ["l0"]), (2.35, []))
+    [problem] = check.shot_length_range(plan, _LINES, min_s=0.4, max_s=2.0)
+    assert problem.shot == "s2"
+
+
+def test_cut_rhythm_leaves_speech_out_of_the_mean() -> None:
+    # s1 needs 2.35 s for its line: 0.75 s over the 1.6 s mean is speech, not pace.
+    plan: Any = _line_plan((2.35, ["l0"]), (1.2, []))
+    plan["shots"][0]["size"], plan["shots"][1]["size"] = "close", "wide"
+    assert not check.cut_rhythm(plan, _LINES, mean_max_s=1.6)  # (1.6 + 1.2) / 2
+    plan["shots"][0]["length_s"] = 3.0  # held 0.65 s past its line: that counts
+    assert check.cut_rhythm(plan, _LINES, mean_max_s=1.6)
