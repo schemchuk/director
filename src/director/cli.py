@@ -17,6 +17,7 @@ from director import (
     learn,
     lessons,
     live,
+    numbers,
     resources,
 )
 
@@ -70,6 +71,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--limit", type=int, default=learn.MAX_CANDIDATES, help="most candidates a round"
     )
     web.add_argument("--json", action="store_true", help="print the round as JSON")
+    nums = source.add_parser(
+        "numbers", help="learn from platform numbers and the producer's findings (no tools)"
+    )
+    nums.add_argument(
+        "--producer", type=Path, help="the producer's config/projects.toml (default: its checkout)"
+    )
+    nums.add_argument(
+        "--limit", type=int, default=learn.MAX_CANDIDATES, help="most candidates a round"
+    )
+    nums.add_argument(
+        "--summary", action="store_true", help="print what would be learned from; no model"
+    )
+    nums.add_argument("--json", action="store_true", help="print the round as JSON")
     commands.add_parser("where", help="show which clone runs and whether it is the live one")
     commands.add_parser("mcp", help="run the plugin's MCP server on stdio")
     return parser
@@ -205,23 +219,25 @@ def _lessons(
     return 0
 
 
-def _learn(
-    topic: str | None, limit: int, as_json: bool, asker: direct.Asker, suite: lessons.Suite
-) -> int:
+def _learn(args: argparse.Namespace, asker: direct.Asker, suite: lessons.Suite) -> int:
+    def apply(lesson: lessons.Lesson, root: Path) -> lessons.Outcome:
+        return lessons.apply(lesson, root, suite=suite)
+
     try:
-        done = learn.learn_web(
-            asker,
-            topic=topic,
-            limit=limit,
-            apply=lambda lesson, root: lessons.apply(lesson, root, suite=suite),
-        )
-    except (lessons.LessonError, live.LiveError) as err:
+        if args.source == "numbers" and args.summary:
+            print(numbers.summary(learn.read_numbers(lessons.default_root(), args.producer)))
+            return 0
+        if args.source == "numbers":
+            done = learn.learn_numbers(asker, config=args.producer, limit=args.limit, apply=apply)
+        else:
+            done = learn.learn_web(asker, topic=args.topic, limit=args.limit, apply=apply)
+    except (lessons.LessonError, live.LiveError, numbers.NumbersError) as err:
         print(f"director: {err}", file=sys.stderr)
         return 2
     except ClaudeError as err:
         print(f"director: the model failed: {err}", file=sys.stderr)
         return 3
-    if as_json:
+    if args.json:
         print(json.dumps(done.as_dict(), ensure_ascii=False, indent=2))
     else:
         print(learn.report(done), end="")
@@ -252,7 +268,7 @@ def main(
             args.action, getattr(args, "file", None), getattr(args, "id", None), args.json, suite
         )
     if args.command == "learn":
-        return _learn(args.topic, args.limit, args.json, asker or direct.claude(), suite)
+        return _learn(args, asker or direct.claude(), suite)
     if args.command == "where":
         return _where()
     if args.command == "mcp":
