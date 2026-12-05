@@ -12,3 +12,10 @@ Opening guidance in knowledge/craft/hooks.md is rewritten from the yt-script ski
 youtube-agent-skill (https://github.com/utillayer/youtube-agent-skill, release 1.2.0,
 commit e0ac1e7), MIT License, Copyright (c) 2026 UtilLayer and Jake Schincariol.
 Only ideas are rewritten; no code or text is copied.
+
+Vendored skills
+---------------
+
+Skills in plugin/skills/vendor/<name>/ are copied whole from their sources by
+`director skills add`, each with its own license file, which applies to that folder.
+skills.lock.yaml names the source, commit and license of each.

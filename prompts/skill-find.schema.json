@@ -1,0 +1,80 @@
+{
+  "title": "skill-find answer",
+  "description": "Candidate skills for a need (director.skills, T14). Free ones go through the director's check and are vendored; a paid one becomes a proposal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "candidates",
+    "notes"
+  ],
+  "properties": {
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "repo",
+          "path",
+          "why",
+          "free",
+          "need"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^https://github\\.com/[\\w.-]+/[\\w.-]+/?$"
+          },
+          "path": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "need": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "what",
+              "why",
+              "cost_once",
+              "cost_monthly",
+              "benefit",
+              "setup"
+            ],
+            "properties": {
+              "what": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              },
+              "cost_once": {
+                "type": "string"
+              },
+              "cost_monthly": {
+                "type": "string"
+              },
+              "benefit": {
+                "type": "string"
+              },
+              "setup": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

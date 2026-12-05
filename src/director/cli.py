@@ -21,6 +21,7 @@ from director import (
     live,
     numbers,
     resources,
+    skills,
     weekly,
 )
 
@@ -115,6 +116,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     shown_p.add_argument("id", nargs="?")
     shown_p.add_argument("--json", action="store_true", help="print as JSON")
+    grow = commands.add_parser("skills", help="find, add (check and vendor) or list skills")
+    grow_act = grow.add_subparsers(dest="action", required=True)
+    look = grow_act.add_parser("find", help="look for a skill for a need; vendor or propose")
+    look.add_argument("need", help="the capability the director lacks, in words")
+    vend = grow_act.add_parser("add", help="check one skill and vendor it when clean")
+    vend.add_argument("source", help="https:// git URL or a local folder of the repository")
+    vend.add_argument("--path", default="", help="the folder of SKILL.md in the repository")
+    vend.add_argument("--ref", help="commit, tag or branch to pin (default: its head)")
+    for sub in (look, vend):
+        sub.add_argument("--no-send", action="store_true", help="print, send nothing to him")
+    listed = grow_act.add_parser("list", help="the vendored skills from skills.lock.yaml")
+    for sub in (look, vend, listed):
+        sub.add_argument("--json", action="store_true", help="print as JSON")
     commands.add_parser("where", help="show which clone runs and whether it is the live one")
     commands.add_parser("mcp", help="run the plugin's MCP server on stdio")
     return parser
@@ -314,6 +328,65 @@ def _learn(
     return 0
 
 
+def _tell(chat: Callable[[], bot.Chat], text: str, proposal: dict[str, str] | None) -> int:
+    """Send the skill report and the proposal, if any; 2 when sending failed."""
+    try:
+        telegram = chat()
+        try:
+            bot.send_report(telegram, text)
+            if proposal:
+                made = bot.send_proposal(
+                    telegram, bot.Proposals(), proposal["title"], proposal["text"]
+                )
+                print(f"proposal {made.id}", file=sys.stderr)
+        finally:
+            close = getattr(telegram, "close", None)
+            if close is not None:
+                close()
+    except (OSError, bot.BotError, TelegramError) as err:
+        print(f"director: not sent: {err}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def _skills(
+    args: argparse.Namespace,
+    asker: Callable[[], direct.Asker],
+    suite: lessons.Suite,
+    chat: Callable[[], bot.Chat],
+) -> int:
+    if args.action == "list":
+        found = skills.vendored(lessons.default_root())
+        if args.json:
+            print(json.dumps(found, ensure_ascii=False, indent=2))
+        for e in [] if args.json else found:
+            print(f"{e['name']} [{e['license']}] {e['source']} {e['path']} @ {e['commit'][:7]}")
+        if not found and not args.json:
+            print("no vendored skills yet")
+        return 0
+    try:
+        if args.action == "find":
+            done = skills.find(asker(), args.need, suite=suite)
+            data, text, proposal = done.as_dict(), skills.find_report(done), done.proposal
+            ok = done.kept is not None
+        else:
+            made = skills.add(asker(), args.source, args.path, ref=args.ref, suite=suite)
+            data, text, ok = made.as_dict(), skills.report(made), made.state == "kept"
+            proposal = (
+                {"title": f"навичка {made.name}", "text": made.need.text()} if made.need else None
+            )
+    except skills.SkillError as err:
+        print(f"director: {err}", file=sys.stderr)
+        return 2
+    except ClaudeError as err:
+        print(f"director: the model failed: {err}", file=sys.stderr)
+        return 3
+    print(json.dumps(data, ensure_ascii=False, indent=2) if args.json else text, end="\n")
+    if not args.no_send and _tell(chat, text, proposal):
+        return 2
+    return 0 if ok else 1
+
+
 def _read_text(file: Path | None) -> str:
     return file.read_text(encoding="utf-8") if file is not None else sys.stdin.read()
 
@@ -389,6 +462,8 @@ def main(
         )
     if args.command == "learn":
         return _learn(args, asker or direct.claude(), suite, chat or bot.telegram_chat)
+    if args.command == "skills":
+        return _skills(args, lambda: asker or direct.claude(), suite, chat or bot.telegram_chat)
     if args.command == "send":
         return _send(args, chat or bot.telegram_chat)
     if args.command == "bot" and args.action == "serve":

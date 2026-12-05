@@ -1,0 +1,25 @@
+{
+  "title": "skill-review answer",
+  "description": "The safety review of one skill (director.skills, T14). The director refuses `hidden`, turns `paid` into a proposal and vendors only `clean`, after its own static scan.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "summary", "findings", "need"],
+  "properties": {
+    "verdict": {"type": "string", "enum": ["clean", "hidden", "paid"]},
+    "summary": {"type": "string"},
+    "findings": {"type": "array", "items": {"type": "string"}},
+    "need": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["what", "why", "cost_once", "cost_monthly", "benefit", "setup"],
+      "properties": {
+        "what": {"type": "string"},
+        "why": {"type": "string"},
+        "cost_once": {"type": "string"},
+        "cost_monthly": {"type": "string"},
+        "benefit": {"type": "string"},
+        "setup": {"type": "string"}
+      }
+    }
+  }
+}

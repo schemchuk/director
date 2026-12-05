@@ -219,12 +219,12 @@ def pytest_suite(root: Path) -> list[str]:
     return ["the test suite failed:", *tail]
 
 
-def ready(root: Path) -> str | None:
+def ready(root: Path, what: str = "lessons") -> str | None:
     """Refuse unless `root` is a clean checkout on `main`; pull it when it has `origin`.
     Returns the remote's name, or None for a checkout without one."""
     try:
         if live.branch(root) != live.MAIN:
-            raise LessonError(f"lessons go on {live.MAIN!r} only; {root} is on another branch")
+            raise LessonError(f"{what} go on {live.MAIN!r} only; {root} is on another branch")
         if live.git(root, "status", "--porcelain"):
             raise LessonError(f"{root} has changes of its own; commit or stash them first")
         if "origin" not in live.git(root, "remote").split():
@@ -241,7 +241,7 @@ def _restore(root: Path) -> None:
     live.git(root, "clean", "-fdq", "--", *ROOTS)
 
 
-def _push(root: Path, remote: str | None) -> str | None:
+def push(root: Path, remote: str | None) -> str | None:
     if remote is None:
         return "not pushed: the checkout has no `origin`"
     try:
@@ -273,7 +273,7 @@ def _tests(root: Path, suite: Suite) -> list[str]:
     return verify(root) or suite(root)
 
 
-def _message(subject: str, body: str, trailers: dict[str, str]) -> str:
+def commit_message(subject: str, body: str, trailers: dict[str, str]) -> str:
     lines = textwrap.fill(body, 72)
     return f"{subject}\n\n{lines}\n\n" + "".join(f"{k}: {v}\n" for k, v in trailers.items())
 
@@ -307,14 +307,14 @@ def apply(lesson: Lesson, root: Path | None = None, suite: Suite = pytest_suite)
             return Outcome(lesson.id, kept=False, problems=problems)
         live.git(root, "add", "--", *ROOTS)
         trailers = {"Lesson-Id": lesson.id, "Lesson-Source": lesson.source}
-        message = _message(f"feat(lesson): {lesson.title}", lesson.reason, trailers)
+        message = commit_message(f"feat(lesson): {lesson.title}", lesson.reason, trailers)
         live.git(root, "commit", "--quiet", "-m", message)
     except BaseException:
         if live.git(root, "status", "--porcelain"):
             _restore(root)
         raise
     commit = live.git(root, "rev-parse", "HEAD")
-    return Outcome(lesson.id, kept=True, commit=commit, warning=_push(root, remote))
+    return Outcome(lesson.id, kept=True, commit=commit, warning=push(root, remote))
 
 
 def rollback(lesson_id: str, root: Path | None = None, suite: Suite = pytest_suite) -> Outcome:
@@ -338,14 +338,14 @@ def rollback(lesson_id: str, root: Path | None = None, suite: Suite = pytest_sui
     if problems:
         live.git(root, "revert", "--abort")
         return Outcome(lesson_id, kept=False, problems=problems)
-    message = _message(
+    message = commit_message(
         f"revert(lesson): {found[0]['title']}",
         f"Roll back lesson {lesson_id} ({found[0]['commit'][:7]}).",
         {"Lesson-Rollback": lesson_id},
     )
     live.git(root, "commit", "--quiet", "-m", message)
     commit = live.git(root, "rev-parse", "HEAD")
-    return Outcome(lesson_id, kept=True, commit=commit, warning=_push(root, remote))
+    return Outcome(lesson_id, kept=True, commit=commit, warning=push(root, remote))
 
 
 _FIELDS = (
