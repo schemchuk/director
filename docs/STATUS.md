@@ -130,9 +130,14 @@ Handoff for the next session (updated 2026-12-05).
   captions skill in 2 min. Live clone: no vendored skill yet (none needed so far).
   Not built: a run that lacks a capability writing a need by itself (architecture "Skill
   need"); `find` is called by hand or by a session for now.
+- **T16 (PR #23, 2026-12-05, his "так"):** `--sounds id,id` on `direct` and `check` (MCP
+  `sounds`): plan sounds only from the project's list (assembly's id rule), rule `sounds`
+  per call like `avoid`. Reel 002 with the consumer's nine sound ids passes in both styles
+  on the first answer (`docs/acceptance.md`). The consumer passes its ids in its build step
+  (Hivewood T36: `--sounds` from its `sounds/sounds.yaml`; its task, not here).
 - **Next step:** all tasks T01-T15 done. Assembly's T04/T11 take the plans (AC5, the last
   open AC). Then the producer's next needs (scope beyond short vertical: 16:9, long,
   narration) go back through the gates.
   Plans for 002 are not kept here: the consumer makes them again with `hivewood beats` +
-  `director direct --avoid angle:overhead,pov --avoid move:crane,orbit`.
+  `director direct --avoid angle:overhead,pov --avoid move:crane,orbit --sounds <its ids>`.
   Hivewood work goes in a git worktree from its `origin/main`, never in its live checkout.
