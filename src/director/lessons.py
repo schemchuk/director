@@ -219,7 +219,7 @@ def pytest_suite(root: Path) -> list[str]:
     return ["the test suite failed:", *tail]
 
 
-def _ready(root: Path) -> str | None:
+def ready(root: Path) -> str | None:
     """Refuse unless `root` is a clean checkout on `main`; pull it when it has `origin`.
     Returns the remote's name, or None for a checkout without one."""
     try:
@@ -281,7 +281,7 @@ def _message(subject: str, body: str, trailers: dict[str, str]) -> str:
 def apply(lesson: Lesson, root: Path | None = None, suite: Suite = pytest_suite) -> Outcome:
     """Apply one lesson: kept as one pushed commit if every test passes, else dropped."""
     root = root or default_root()
-    remote = _ready(root)
+    remote = ready(root)
     if lesson.id in {e["id"] for e in history(root)}:
         raise LessonError(f"lesson {lesson.id!r} was applied before; give a new id")
     for change in lesson.changes:
@@ -320,7 +320,7 @@ def apply(lesson: Lesson, root: Path | None = None, suite: Suite = pytest_suite)
 def rollback(lesson_id: str, root: Path | None = None, suite: Suite = pytest_suite) -> Outcome:
     """Revert a kept lesson's commit, under the same tests; refused on a conflict."""
     root = root or default_root()
-    remote = _ready(root)
+    remote = ready(root)
     found = [e for e in history(root) if e["id"] == lesson_id]
     if not found:
         raise LessonError(f"no kept lesson {lesson_id!r} (see `director lessons list`)")
