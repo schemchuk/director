@@ -21,6 +21,7 @@ from director import (
     live,
     numbers,
     resources,
+    weekly,
 )
 
 AVOID_HELP = "keep these out of the plan, e.g. angle:overhead,pov or move:crane,orbit (repeatable)"
@@ -65,8 +66,20 @@ def build_parser() -> argparse.ArgumentParser:
     back = act.add_parser("rollback", help="revert a kept lesson")
     back.add_argument("id")
     back.add_argument("--json", action="store_true", help="print the outcome as JSON")
-    study = commands.add_parser("learn", help="one round of learning: candidate lessons")
-    source = study.add_subparsers(dest="source", required=True)
+    study = commands.add_parser(
+        "learn",
+        help="learn: numbers, then the web, report sent to him (or one source)",
+        description="With no source: the weekly round (numbers, then the web) in the clone "
+        "lessons go into, its report sent through the director bot.",
+    )
+    study.add_argument("--topic", help="for the web round: what to look for")
+    study.add_argument(
+        "--limit", type=int, default=learn.MAX_CANDIDATES, help="most candidates a round"
+    )
+    study.add_argument("--producer", type=Path, help="the producer's config/projects.toml")
+    study.add_argument("--no-send", action="store_true", help="print the message, send nothing")
+    study.add_argument("--json", action="store_true", help="print the week as JSON")
+    source = study.add_subparsers(dest="source")
     web = source.add_parser("web", help="learn from the web (claude -p with web tools only)")
     web.add_argument("--topic", help="what to look for; left out, the model chooses")
     web.add_argument(
@@ -237,10 +250,47 @@ def _lessons(
     return 0
 
 
-def _learn(args: argparse.Namespace, asker: direct.Asker, suite: lessons.Suite) -> int:
+def _week(
+    args: argparse.Namespace,
+    asker: direct.Asker,
+    apply: learn.Apply,
+    chat: Callable[[], bot.Chat],
+) -> int:
+    week = weekly.run(asker, config=args.producer, topic=args.topic, limit=args.limit, apply=apply)
+    if args.json:
+        print(json.dumps(week.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(weekly.message(week), end="")
+    for kind, why in week.failures:
+        print(f"director: the {kind} round failed: {why}", file=sys.stderr)
+    if args.no_send:
+        return 0 if week.ok else 2
+    try:
+        telegram = chat()
+        try:
+            weekly.send(week, telegram)
+        finally:
+            close = getattr(telegram, "close", None)
+            if close is not None:
+                close()
+    except (OSError, bot.BotError, TelegramError) as err:
+        print(f"director: the report was not sent: {err}", file=sys.stderr)
+        return 2
+    print("sent", file=sys.stderr)
+    return 0 if week.ok else 2
+
+
+def _learn(
+    args: argparse.Namespace,
+    asker: direct.Asker,
+    suite: lessons.Suite,
+    chat: Callable[[], bot.Chat],
+) -> int:
     def apply(lesson: lessons.Lesson, root: Path) -> lessons.Outcome:
         return lessons.apply(lesson, root, suite=suite)
 
+    if args.source is None:
+        return _week(args, asker, apply, chat)
     try:
         if args.source == "numbers" and args.summary:
             print(numbers.summary(learn.read_numbers(lessons.default_root(), args.producer)))
@@ -338,7 +388,7 @@ def main(
             args.action, getattr(args, "file", None), getattr(args, "id", None), args.json, suite
         )
     if args.command == "learn":
-        return _learn(args, asker or direct.claude(), suite)
+        return _learn(args, asker or direct.claude(), suite, chat or bot.telegram_chat)
     if args.command == "send":
         return _send(args, chat or bot.telegram_chat)
     if args.command == "bot" and args.action == "serve":
