@@ -21,6 +21,9 @@ producer's findings, each lesson tested and reversible.
   pace per style) pass or fail a plan with reasons; failures go back to the model.
 - **learn:** lessons change only `knowledge/` and `examples/`, run the whole test suite, and
   are kept as one commit or dropped.
+- **skills:** a free skill (MIT, Apache-2.0, BSD, CC0) is pinned to a commit, scanned and
+  reviewed by a model for hidden instructions, then vendored into the plugin; anything paid
+  or needing a key becomes a proposal in Telegram.
 
 Design: [docs/01-spec.md](docs/01-spec.md), [docs/02-architecture.md](docs/02-architecture.md),
 decisions in [docs/decisions/](docs/decisions/), tasks in [docs/03-tasks.md](docs/03-tasks.md).
@@ -33,7 +36,10 @@ the model (T06, prompt in [prompts/](prompts/)), live clone (T07: projects call 
 from `~/.local/share/director`, see [docs/consumers.md](docs/consumers.md)), Claude Code plugin
 (T08: skill `direct-a-reel`, MCP tools `direct`, `check`, `styles`, `lessons` in
 [plugin/](plugin/)), lessons (T09: `director lessons apply|list|rollback`, format in
-[src/director/lessons.py](src/director/lessons.py)). Schemas
+[src/director/lessons.py](src/director/lessons.py)), learning from the web and the numbers
+with a weekly report to the director bot (T10-T13), skills (T14: `director skills
+find|add|list`, vendored into [plugin/skills/vendor/](plugin/skills/vendor/), recorded in
+[skills.lock.yaml](skills.lock.yaml)). Schemas
 and generic samples are in [schema/](schema/); rules in [knowledge/rules/](knowledge/rules/) and
 styles in [knowledge/styles/](knowledge/styles/), each with pass and fail examples in
 [examples/](examples/); direction craft for the model in [knowledge/craft/](knowledge/craft/). A plan is checked by the base rules plus those of its style. See [docs/STATUS.md](docs/STATUS.md).
@@ -58,6 +64,9 @@ uv run director direct schema/samples/script.v1.json --style lively-comedy --out
 writes the lesson's files, runs the knowledge check and `pytest`, then commits and pushes
 or drops (exit 1, logged). `director lessons rollback <id>` reverts one. Tests must not pin
 the current knowledge values: a kept lesson changes them and the suite runs again.
+`director skills add <https-git-url> --path <folder of SKILL.md>` checks one skill and, when
+clean, vendors it as one commit (removed by `git revert`); `director skills find "<need>"`
+asks the model (web search only) for candidates and adds the first free one that passes.
 `--avoid angle:overhead,pov --avoid move:crane,orbit` (on `direct` and `check`) keeps what
 the caller's engine cannot render out of the plan.
 
