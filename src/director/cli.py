@@ -8,7 +8,17 @@ from pathlib import Path
 
 from brain.claude import ClaudeError
 
-from director import __version__, api, check, contracts, direct, lessons, live, resources
+from director import (
+    __version__,
+    api,
+    check,
+    contracts,
+    direct,
+    learn,
+    lessons,
+    live,
+    resources,
+)
 
 AVOID_HELP = "keep these out of the plan, e.g. angle:overhead,pov or move:crane,orbit (repeatable)"
 
@@ -52,6 +62,14 @@ def build_parser() -> argparse.ArgumentParser:
     back = act.add_parser("rollback", help="revert a kept lesson")
     back.add_argument("id")
     back.add_argument("--json", action="store_true", help="print the outcome as JSON")
+    study = commands.add_parser("learn", help="one round of learning: candidate lessons")
+    source = study.add_subparsers(dest="source", required=True)
+    web = source.add_parser("web", help="learn from the web (claude -p with web tools only)")
+    web.add_argument("--topic", help="what to look for; left out, the model chooses")
+    web.add_argument(
+        "--limit", type=int, default=learn.MAX_CANDIDATES, help="most candidates a round"
+    )
+    web.add_argument("--json", action="store_true", help="print the round as JSON")
     commands.add_parser("where", help="show which clone runs and whether it is the live one")
     commands.add_parser("mcp", help="run the plugin's MCP server on stdio")
     return parser
@@ -187,6 +205,31 @@ def _lessons(
     return 0
 
 
+def _learn(
+    topic: str | None, limit: int, as_json: bool, asker: direct.Asker, suite: lessons.Suite
+) -> int:
+    try:
+        done = learn.learn_web(
+            asker,
+            topic=topic,
+            limit=limit,
+            apply=lambda lesson, root: lessons.apply(lesson, root, suite=suite),
+        )
+    except (lessons.LessonError, live.LiveError) as err:
+        print(f"director: {err}", file=sys.stderr)
+        return 2
+    except ClaudeError as err:
+        print(f"director: the model failed: {err}", file=sys.stderr)
+        return 3
+    if as_json:
+        print(json.dumps(done.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(learn.report(done), end="")
+        if done.report_path:
+            print(f"report: {done.report_path}")
+    return 0
+
+
 def main(
     argv: Sequence[str] | None = None,
     asker: direct.Asker | None = None,
@@ -208,6 +251,8 @@ def main(
         return _lessons(
             args.action, getattr(args, "file", None), getattr(args, "id", None), args.json, suite
         )
+    if args.command == "learn":
+        return _learn(args.topic, args.limit, args.json, asker or direct.claude(), suite)
     if args.command == "where":
         return _where()
     if args.command == "mcp":

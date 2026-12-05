@@ -28,9 +28,10 @@ def test_craft_covers_what_the_direct_prompt_needs() -> None:
 
 
 @pytest.mark.parametrize("note", NOTES, ids=lambda n: n.id)
-def test_every_note_credits_its_source_and_license(note: knowledge.CraftNote) -> None:
+def test_every_note_credits_its_source(note: knowledge.CraftNote) -> None:
+    """Seed notes name their MIT source; a note learned from the web names its URL (T10)."""
     assert note.title
-    assert "MIT" in note.source
+    assert "MIT" in note.source or re.search(r"https?://\S+", note.source)
 
 
 @pytest.mark.parametrize("note", NOTES, ids=lambda n: n.id)

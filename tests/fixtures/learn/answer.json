@@ -1,0 +1,81 @@
+{
+  "notes": "Recorded for the tests: two good lessons, one that breaks the knowledge, two refused.",
+  "candidates": [
+    {
+      "id": "tighter-length",
+      "title": "A plan keeps closer to its length",
+      "source": "https://example.org/editing/length",
+      "reason": "Feeds cut a reel that runs long; a tighter tolerance keeps the ending.",
+      "changes": [
+        {
+          "path": "knowledge/rules/total-length.yaml",
+          "content": "primitive: total_length\nparams:\n  tolerance: 0.05\n  gap_s: 0.05\nreason: The consumer sets the length for its platform. A plan that runs long or short,\n  or has gaps and overlaps between shots, cannot be assembled as written.\n"
+        },
+        {
+          "path": "examples/rules/total-length/pass/sample-2.json",
+          "content": "{\n  \"note\": \"The generic sample plan: five shots, one line each, the payoff in a silent shot.\",\n  \"plan\": {\n    \"contract\": \"shotplan/v1\",\n    \"id\": \"plan-sample-001-lively-comedy-1\",\n    \"script_id\": \"sample-001\",\n    \"style\": \"lively-comedy\",\n    \"made_at\": \"2026-12-04T12:00:00Z\",\n    \"length_s\": 12,\n    \"format\": {\"aspect\": \"9:16\"},\n    \"shots\": [\n      {\"id\": \"s1\", \"beat_id\": \"b1\", \"start_s\": 0, \"length_s\": 2.5, \"size\": \"insert\", \"angle\": \"high\", \"move\": \"push_in\", \"frame\": [{\"who\": \"a\", \"where\": \"left\"}, {\"who\": \"b\", \"where\": \"right\"}], \"action\": \"Two hands land on the same plate from both sides.\", \"line_ids\": [\"l1\"], \"sound\": \"plate scrape\", \"transition\": \"cut\"},\n      {\"id\": \"s2\", \"beat_id\": \"b1\", \"start_s\": 2.5, \"length_s\": 2.5, \"size\": \"close\", \"angle\": \"eye\", \"move\": \"static\", \"frame\": [{\"who\": \"b\", \"where\": \"center\"}], \"action\": \"B answers, eyes narrowed.\", \"line_ids\": [\"l2\"], \"transition\": \"cut\"},\n      {\"id\": \"s3\", \"beat_id\": \"b2\", \"start_s\": 5, \"length_s\": 3, \"size\": \"medium\", \"angle\": \"eye\", \"move\": \"push_in\", \"frame\": [{\"who\": \"a\", \"where\": \"left\"}, {\"who\": \"b\", \"where\": \"right\"}, {\"who\": \"cat\", \"where\": \"background\"}], \"action\": \"Faces close; A raises a fist for the game. The cat watches behind them.\", \"line_ids\": [\"l3\"], \"transition\": \"cut\"},\n      {\"id\": \"s4\", \"beat_id\": \"b3\", \"start_s\": 8, \"length_s\": 2.5, \"size\": \"close\", \"angle\": \"low\", \"move\": \"static\", \"frame\": [{\"who\": \"cat\", \"where\": \"center\"}], \"action\": \"The cat pulls the plate off the table and eats.\", \"action_ids\": [\"a1\"], \"sound\": \"loud chewing\", \"transition\": \"smash_cut\"},\n      {\"id\": \"s5\", \"beat_id\": \"b3\", \"start_s\": 10.5, \"length_s\": 1.5, \"size\": \"medium\", \"angle\": \"eye\", \"move\": \"static\", \"frame\": [{\"who\": \"a\", \"where\": \"left\"}, {\"who\": \"b\", \"where\": \"right\"}], \"action\": \"Both freeze mid-game and look down at the empty plate.\", \"transition\": \"end\"}\n    ]\n  }\n}\n"
+        },
+        {
+          "path": "examples/rules/total-length/fail/a-bit-long.json",
+          "content": "{\n  \"note\": \"12.9 s for a 12 s script: over 5 %, under 10 %.\",\n  \"plan\": {\n    \"contract\": \"shotplan/v1\",\n    \"id\": \"plan-sample-001-lively-comedy-1\",\n    \"script_id\": \"sample-001\",\n    \"style\": \"lively-comedy\",\n    \"made_at\": \"2026-12-04T12:00:00Z\",\n    \"length_s\": 12.9,\n    \"format\": {\n      \"aspect\": \"9:16\"\n    },\n    \"shots\": [\n      {\n        \"id\": \"s1\",\n        \"beat_id\": \"b1\",\n        \"start_s\": 0,\n        \"length_s\": 2.5,\n        \"size\": \"insert\",\n        \"angle\": \"high\",\n        \"move\": \"push_in\",\n        \"frame\": [\n          {\n            \"who\": \"a\",\n            \"where\": \"left\"\n          },\n          {\n            \"who\": \"b\",\n            \"where\": \"right\"\n          }\n        ],\n        \"action\": \"Two hands land on the same plate from both sides.\",\n        \"line_ids\": [\n          \"l1\"\n        ],\n        \"sound\": \"plate scrape\",\n        \"transition\": \"cut\"\n      },\n      {\n        \"id\": \"s2\",\n        \"beat_id\": \"b1\",\n        \"start_s\": 2.5,\n        \"length_s\": 2.5,\n        \"size\": \"close\",\n        \"angle\": \"eye\",\n        \"move\": \"static\",\n        \"frame\": [\n          {\n            \"who\": \"b\",\n            \"where\": \"center\"\n          }\n        ],\n        \"action\": \"B answers, eyes narrowed.\",\n        \"line_ids\": [\n          \"l2\"\n        ],\n        \"transition\": \"cut\"\n      },\n      {\n        \"id\": \"s3\",\n        \"beat_id\": \"b2\",\n        \"start_s\": 5,\n        \"length_s\": 3,\n        \"size\": \"medium\",\n        \"angle\": \"eye\",\n        \"move\": \"push_in\",\n        \"frame\": [\n          {\n            \"who\": \"a\",\n            \"where\": \"left\"\n          },\n          {\n            \"who\": \"b\",\n            \"where\": \"right\"\n          },\n          {\n            \"who\": \"cat\",\n            \"where\": \"background\"\n          }\n        ],\n        \"action\": \"Faces close; A raises a fist for the game. The cat watches behind them.\",\n        \"line_ids\": [\n          \"l3\"\n        ],\n        \"transition\": \"cut\"\n      },\n      {\n        \"id\": \"s4\",\n        \"beat_id\": \"b3\",\n        \"start_s\": 8,\n        \"length_s\": 2.5,\n        \"size\": \"close\",\n        \"angle\": \"low\",\n        \"move\": \"static\",\n        \"frame\": [\n          {\n            \"who\": \"cat\",\n            \"where\": \"center\"\n          }\n        ],\n        \"action\": \"The cat pulls the plate off the table and eats.\",\n        \"action_ids\": [\n          \"a1\"\n        ],\n        \"sound\": \"loud chewing\",\n        \"transition\": \"smash_cut\"\n      },\n      {\n        \"id\": \"s5\",\n        \"beat_id\": \"b3\",\n        \"start_s\": 10.5,\n        \"length_s\": 2.4,\n        \"size\": \"medium\",\n        \"angle\": \"eye\",\n        \"move\": \"static\",\n        \"frame\": [\n          {\n            \"who\": \"a\",\n            \"where\": \"left\"\n          },\n          {\n            \"who\": \"b\",\n            \"where\": \"right\"\n          }\n        ],\n        \"action\": \"Both freeze mid-game and look down at the empty plate.\",\n        \"transition\": \"end\"\n      }\n    ]\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "reaction-timing",
+      "title": "Cut a reaction on the change of the face",
+      "source": "https://example.org/editing/reaction-timing",
+      "reason": "The page shows reactions land when the cut waits for the face to change.",
+      "changes": [
+        {
+          "path": "knowledge/craft/reaction-timing.md",
+          "content": "# Reaction timing\n\nSource: https://example.org/editing/reaction-timing (idea only, rewritten in our words).\n\nHold a reaction shot long enough for the face to change once: the cut lands on the change,\nnot before it. A `close` on the one the line hits sells the joke better than a second\n`medium` of the speaker.\n"
+        }
+      ]
+    },
+    {
+      "id": "beats-per-second",
+      "title": "A beat every second",
+      "source": "https://example.org/editing/beats",
+      "reason": "Names a check the director does not have.",
+      "changes": [
+        {
+          "path": "knowledge/rules/beats-per-second.yaml",
+          "content": "primitive: beats_per_second\nreason: One beat a second.\n"
+        },
+        {
+          "path": "examples/rules/beats-per-second/pass/a.json",
+          "content": "{\n  \"note\": \"The generic sample plan: five shots, one line each, the payoff in a silent shot.\",\n  \"plan\": {\n    \"contract\": \"shotplan/v1\",\n    \"id\": \"plan-sample-001-lively-comedy-1\",\n    \"script_id\": \"sample-001\",\n    \"style\": \"lively-comedy\",\n    \"made_at\": \"2026-12-04T12:00:00Z\",\n    \"length_s\": 12,\n    \"format\": {\"aspect\": \"9:16\"},\n    \"shots\": [\n      {\"id\": \"s1\", \"beat_id\": \"b1\", \"start_s\": 0, \"length_s\": 2.5, \"size\": \"insert\", \"angle\": \"high\", \"move\": \"push_in\", \"frame\": [{\"who\": \"a\", \"where\": \"left\"}, {\"who\": \"b\", \"where\": \"right\"}], \"action\": \"Two hands land on the same plate from both sides.\", \"line_ids\": [\"l1\"], \"sound\": \"plate scrape\", \"transition\": \"cut\"},\n      {\"id\": \"s2\", \"beat_id\": \"b1\", \"start_s\": 2.5, \"length_s\": 2.5, \"size\": \"close\", \"angle\": \"eye\", \"move\": \"static\", \"frame\": [{\"who\": \"b\", \"where\": \"center\"}], \"action\": \"B answers, eyes narrowed.\", \"line_ids\": [\"l2\"], \"transition\": \"cut\"},\n      {\"id\": \"s3\", \"beat_id\": \"b2\", \"start_s\": 5, \"length_s\": 3, \"size\": \"medium\", \"angle\": \"eye\", \"move\": \"push_in\", \"frame\": [{\"who\": \"a\", \"where\": \"left\"}, {\"who\": \"b\", \"where\": \"right\"}, {\"who\": \"cat\", \"where\": \"background\"}], \"action\": \"Faces close; A raises a fist for the game. The cat watches behind them.\", \"line_ids\": [\"l3\"], \"transition\": \"cut\"},\n      {\"id\": \"s4\", \"beat_id\": \"b3\", \"start_s\": 8, \"length_s\": 2.5, \"size\": \"close\", \"angle\": \"low\", \"move\": \"static\", \"frame\": [{\"who\": \"cat\", \"where\": \"center\"}], \"action\": \"The cat pulls the plate off the table and eats.\", \"action_ids\": [\"a1\"], \"sound\": \"loud chewing\", \"transition\": \"smash_cut\"},\n      {\"id\": \"s5\", \"beat_id\": \"b3\", \"start_s\": 10.5, \"length_s\": 1.5, \"size\": \"medium\", \"angle\": \"eye\", \"move\": \"static\", \"frame\": [{\"who\": \"a\", \"where\": \"left\"}, {\"who\": \"b\", \"where\": \"right\"}], \"action\": \"Both freeze mid-game and look down at the empty plate.\", \"transition\": \"end\"}\n    ]\n  }\n}\n"
+        },
+        {
+          "path": "examples/rules/beats-per-second/fail/a.json",
+          "content": "{\n  \"note\": \"Half a second of nothing between s2 and s3.\",\n  \"plan\": {\n    \"contract\": \"shotplan/v1\",\n    \"id\": \"plan-sample-001-lively-comedy-1\",\n    \"script_id\": \"sample-001\",\n    \"style\": \"lively-comedy\",\n    \"made_at\": \"2026-12-04T12:00:00Z\",\n    \"length_s\": 12,\n    \"format\": {\"aspect\": \"9:16\"},\n    \"shots\": [\n      {\"id\": \"s1\", \"beat_id\": \"b1\", \"start_s\": 0, \"length_s\": 2.5, \"size\": \"insert\", \"angle\": \"high\", \"move\": \"push_in\", \"frame\": [{\"who\": \"a\", \"where\": \"left\"}, {\"who\": \"b\", \"where\": \"right\"}], \"action\": \"Two hands land on the same plate from both sides.\", \"line_ids\": [\"l1\"], \"sound\": \"plate scrape\", \"transition\": \"cut\"},\n      {\"id\": \"s2\", \"beat_id\": \"b1\", \"start_s\": 2.5, \"length_s\": 2.5, \"size\": \"close\", \"angle\": \"eye\", \"move\": \"static\", \"frame\": [{\"who\": \"b\", \"where\": \"center\"}], \"action\": \"B answers, eyes narrowed.\", \"line_ids\": [\"l2\"], \"transition\": \"cut\"},\n      {\"id\": \"s3\", \"beat_id\": \"b2\", \"start_s\": 5.5, \"length_s\": 2.5, \"size\": \"medium\", \"angle\": \"eye\", \"move\": \"push_in\", \"frame\": [{\"who\": \"a\", \"where\": \"left\"}, {\"who\": \"b\", \"where\": \"right\"}, {\"who\": \"cat\", \"where\": \"background\"}], \"action\": \"Faces close; A raises a fist for the game. The cat watches behind them.\", \"line_ids\": [\"l3\"], \"transition\": \"cut\"},\n      {\"id\": \"s4\", \"beat_id\": \"b3\", \"start_s\": 8, \"length_s\": 2.5, \"size\": \"close\", \"angle\": \"low\", \"move\": \"static\", \"frame\": [{\"who\": \"cat\", \"where\": \"center\"}], \"action\": \"The cat pulls the plate off the table and eats.\", \"action_ids\": [\"a1\"], \"sound\": \"loud chewing\", \"transition\": \"smash_cut\"},\n      {\"id\": \"s5\", \"beat_id\": \"b3\", \"start_s\": 10.5, \"length_s\": 1.5, \"size\": \"medium\", \"angle\": \"eye\", \"move\": \"static\", \"frame\": [{\"who\": \"a\", \"where\": \"left\"}, {\"who\": \"b\", \"where\": \"right\"}], \"action\": \"Both freeze mid-game and look down at the empty plate.\", \"transition\": \"end\"}\n    ]\n  }\n}\n"
+        }
+      ]
+    },
+    {
+      "id": "faster-code",
+      "title": "Change the check code",
+      "source": "https://example.org/editing/code",
+      "reason": "Wants a new primitive.",
+      "changes": [
+        {
+          "path": "src/director/check.py",
+          "content": "x = 1\n"
+        }
+      ]
+    },
+    {
+      "id": "no-url",
+      "title": "Learned somewhere",
+      "source": "a blog I read",
+      "reason": "No page to credit.",
+      "changes": [
+        {
+          "path": "knowledge/craft/somewhere.md",
+          "content": "# Reaction timing\n\nSource: https://example.org/editing/reaction-timing (idea only, rewritten in our words).\n\nHold a reaction shot long enough for the face to change once: the cut lands on the change,\nnot before it. A `close` on the one the line hits sells the joke better than a second\n`medium` of the speaker.\n"
+        }
+      ]
+    }
+  ]
+}
