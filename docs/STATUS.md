@@ -135,6 +135,11 @@ Handoff for the next session (updated 2026-12-05).
   per call like `avoid`. Reel 002 with the consumer's nine sound ids passes in both styles
   on the first answer (`docs/acceptance.md`). The consumer passes its ids in its build step
   (Hivewood T36: `--sounds` from its `sounds/sounds.yaml`; its task, not here).
+- **#24 fixed (PR #25, 2026-12-05):** assembly refused 002 at timing (20.27 s for 17.5).
+  `line-fits` now asks a shot its lines + 0.25 s between two + 0.25 s tail, no undershoot
+  (assembly's numbers, kept as rule params); line shots may pass the style's longest shot
+  and are not held against `cut_rhythm`'s mean. New 002 plans in both styles pass assembly's
+  timing at 17.6 s (`docs/acceptance.md`).
 - **Next step:** all tasks T01-T15 done. Assembly's T04/T11 take the plans (AC5, the last
   open AC). Then the producer's next needs (scope beyond short vertical: 16:9, long,
   narration) go back through the gates.
