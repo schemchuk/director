@@ -1,6 +1,6 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-04).
+Handoff for the next session (updated 2026-12-05).
 
 - **Gate:** 5, code. Tasks approved ("так" 2026-12-04, PR #4, checked against the
   producer's needs: T01-T06 first).
@@ -78,8 +78,21 @@ Handoff for the next session (updated 2026-12-04).
   longer pin seed knowledge values (a lesson would be judged by a suite that forbids it).
   Live check in a scratch clone: kept + pushed, dropped, refused, rolled back. No real
   lesson applied yet.
-- **Next step:** assembly's T04/T11 take the plans (AC5); here T10 (learn from the web:
-  candidate lessons through `lessons.apply`, report), then T11, in the producer's order.
+- **T10 (PR feat/T10-learn-web, 2026-12-05):** `director learn web [--topic] [--limit]
+  [--json]` (`director.learn`, `prompts/learn-web.md`): `claude -p` with only `WebSearch`,
+  `WebFetch`; its input is the knowledge as it stands, the primitives with parameters, the
+  example format and past lessons. Each candidate goes through `lessons.apply`: kept,
+  dropped or refused (bad lesson, no URL source, over the limit, repeated id). Report
+  (kept with rollback command, dropped, refused, each with its source) printed and written
+  to `.git/director/reports/learn-web-<time>.md`. Refuses before the model runs when the
+  checkout is not a clean `main`. A craft note now credits MIT or a URL (test relaxed).
+  Live round in a scratch clone (local bare remote, nothing on GitHub): 2 kept, both craft
+  notes on short ads (TikTok creative best practices, Google ABCDs), own words, pushed;
+  the model asked for a primitive `product_early` (code: a proposal for a task, not a
+  lesson). No real lesson in the live clone yet: the first comes with T13's timer or a run
+  by hand.
+- **Next step:** assembly's T04/T11 take the plans (AC5); here T11 (learn from platform
+  numbers and the producer's findings), in the producer's order.
   Plans for 002 are not kept here: the consumer makes them again with `hivewood beats` +
   `director direct --avoid angle:overhead,pov --avoid move:crane,orbit`.
   Hivewood work goes in a git worktree from its `origin/main`, never in its live checkout.
