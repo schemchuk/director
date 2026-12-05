@@ -78,7 +78,7 @@ Handoff for the next session (updated 2026-12-05).
   longer pin seed knowledge values (a lesson would be judged by a suite that forbids it).
   Live check in a scratch clone: kept + pushed, dropped, refused, rolled back. No real
   lesson applied yet.
-- **T10 (PR feat/T10-learn-web, 2026-12-05):** `director learn web [--topic] [--limit]
+- **T10 (PR #17, 2026-12-05):** `director learn web [--topic] [--limit]
   [--json]` (`director.learn`, `prompts/learn-web.md`): `claude -p` with only `WebSearch`,
   `WebFetch`; its input is the knowledge as it stands, the primitives with parameters, the
   example format and past lessons. Each candidate goes through `lessons.apply`: kept,
