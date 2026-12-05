@@ -3,14 +3,16 @@
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from brain.claude import ClaudeError
+from brain.telegram import TelegramError
 
 from director import (
     __version__,
     api,
+    bot,
     check,
     contracts,
     direct,
@@ -84,6 +86,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--summary", action="store_true", help="print what would be learned from; no model"
     )
     nums.add_argument("--json", action="store_true", help="print the round as JSON")
+    send = commands.add_parser("send", help="send him a report or a proposal in Telegram")
+    what = send.add_subparsers(dest="what", required=True)
+    rep = what.add_parser("report", help="a short message, no buttons")
+    rep.add_argument("file", nargs="?", type=Path, help="the text; default: stdin")
+    prop = what.add_parser("proposal", help="a message with так / ні; open 7 days, then no")
+    prop.add_argument("--title", required=True)
+    prop.add_argument("file", nargs="?", type=Path, help="the text; default: stdin")
+    prop.add_argument("--json", action="store_true", help="print the proposal as JSON")
+    tg = commands.add_parser("bot", help="the director bot: serve or show proposals")
+    tg_act = tg.add_subparsers(dest="action", required=True)
+    tg_act.add_parser("serve", help="long-poll Telegram (the systemd user service)")
+    shown_p = tg_act.add_parser(
+        "proposals", help="list proposals; with an id: exit 0 yes, 1 no or expired, 4 open"
+    )
+    shown_p.add_argument("id", nargs="?")
+    shown_p.add_argument("--json", action="store_true", help="print as JSON")
     commands.add_parser("where", help="show which clone runs and whether it is the live one")
     commands.add_parser("mcp", help="run the plugin's MCP server on stdio")
     return parser
@@ -246,10 +264,62 @@ def _learn(args: argparse.Namespace, asker: direct.Asker, suite: lessons.Suite) 
     return 0
 
 
+def _read_text(file: Path | None) -> str:
+    return file.read_text(encoding="utf-8") if file is not None else sys.stdin.read()
+
+
+def _send(args: argparse.Namespace, chat: Callable[[], bot.Chat]) -> int:
+    try:
+        text = _read_text(args.file)
+        telegram = chat()
+        try:
+            if args.what == "report":
+                bot.send_report(telegram, text)
+                print("sent")
+                return 0
+            proposal = bot.send_proposal(telegram, bot.Proposals(), args.title, text)
+        finally:
+            close = getattr(telegram, "close", None)
+            if close is not None:
+                close()
+    except (OSError, bot.BotError, TelegramError) as err:
+        print(f"director: {err}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(proposal.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(proposal.id)
+    return 0
+
+
+def _proposals(proposal_id: str | None, as_json: bool) -> int:
+    store = bot.Proposals()
+    if proposal_id is not None:
+        found = store.get(proposal_id)
+        if found is None:
+            print(f"director: no proposal {proposal_id}", file=sys.stderr)
+            return 2
+        if as_json:
+            print(json.dumps(found.as_dict(), ensure_ascii=False, indent=2))
+        else:
+            print(f"{found.id} [{found.status}]: {found.title}")
+        return {bot.YES: 0, bot.OPEN: 4}.get(found.status, 1)
+    every = store.all()
+    if as_json:
+        print(json.dumps([p.as_dict() for p in every], ensure_ascii=False, indent=2))
+        return 0
+    for p in every:
+        print(f"{p.created[:10]} {p.id} [{p.status}]: {p.title}")
+    if not every:
+        print("no proposals yet")
+    return 0
+
+
 def main(
     argv: Sequence[str] | None = None,
     asker: direct.Asker | None = None,
     suite: lessons.Suite = lessons.pytest_suite,
+    chat: Callable[[], bot.Chat] | None = None,
 ) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -269,6 +339,12 @@ def main(
         )
     if args.command == "learn":
         return _learn(args, asker or direct.claude(), suite)
+    if args.command == "send":
+        return _send(args, chat or bot.telegram_chat)
+    if args.command == "bot" and args.action == "serve":
+        return bot.run_service()
+    if args.command == "bot":
+        return _proposals(args.id, args.json)
     if args.command == "where":
         return _where()
     if args.command == "mcp":
