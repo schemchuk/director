@@ -131,6 +131,15 @@ reads the same `stats/v1` files as the producer.
 - **Done when:** pass and fail examples; reel 002 with its voiced lengths, directed again
   from the live clone with no change in the consumer after its own task, passes (AC4).
 
+### T16 — Sounds the project has (his "так" 2026-12-05, from assembly's check)
+- `direct` and `check` take `--sounds id,id` (repeatable; MCP `sounds`): the project's
+  sound ids. The prompt gets the list; each shot's `sound` is one id from it or empty.
+  Primitive `sounds_from`, added per call like `avoid`: a `sound` whose id (lower case, each
+  run of other characters a `-`, assembly's rule) is not in the list fails. Without
+  `--sounds` nothing changes. The project passes its list (its own task).
+- **Done when:** pass and fail examples; reel 002 directed with the consumer's sound list
+  passes, every plan sound names one of its sounds.
+
 ## His steps
 
 - **H1:** a new bot in BotFather (name "режисер"), token into `.env` (guide with a link at

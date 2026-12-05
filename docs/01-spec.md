@@ -36,6 +36,8 @@ projects, so a lesson learned on one reel improves every project at once.
   camera move, who is in frame and where, the action, the line if any, sound, and the cut
   or transition into the next shot. For the whole plan: the contract version, the style,
   the length, the format, and a unique id.
+- A project may pass the sounds it has; then every sound in the plan is one of them, so
+  the assembly finds a file for each.
 - The plan has room for an engine's cost estimate per shot and per reel, left empty while
   only free engines are used.
 
