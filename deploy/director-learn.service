@@ -1,0 +1,14 @@
+# The weekly round of learning (T13): numbers, then the web, report sent through the bot.
+# Runs from the live clone (ADR 005); lessons kept there are pushed to origin. Started by
+# director-learn.timer. Install: see deploy/README.md.
+[Unit]
+Description=Director weekly learning (numbers, web, report)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/director
+ExecStart=/usr/bin/env uv run --project %h/.local/share/director --quiet director learn
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+TimeoutStartSec=2h
