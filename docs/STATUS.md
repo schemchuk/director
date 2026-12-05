@@ -110,7 +110,17 @@ Handoff for the next session (updated 2026-12-05).
   `~/.local/state/director/proposals/`; token in `~/.config/director/env` (600). Service
   `director-bot` (systemd user, live clone) enabled and running; a live report reached him,
   test proposal `p-20261205-074628-2c47` sent for his button.
-- **Next step:** T13 (weekly learning timer). Assembly's T04/T11 take the plans (AC5).
+- **T13 (PR #20, 2026-12-05):** `director learn` (no source, `director.weekly`): numbers
+  round, then web round, each on its own (a failed one is named, the other runs, exit 2);
+  one short Ukrainian message through the bot (kept with source and rollback, dropped,
+  refused, failures, report paths), cut to one Telegram message; `--no-send`, `--json`.
+  `deploy/director-learn.{service,timer}` (oneshot from the live clone, Mon 09:00,
+  `Persistent=true`, 2 h timeout) linked, timer enabled: next run Mon 2026-12-07 09:10.
+  Manual run through the service (2026-12-05, 2 min): numbers not asked (sample too
+  small), web kept 1 (`craft-ad-structure-abcd`, `knowledge/craft/ad-structure.md`, Google
+  ABCDs, commit 3c76cd1 pushed by the live clone); the report reached him in Telegram.
+  First real lesson in the director.
+- **Next step:** T14 (skills: find, check, vendor, propose). Assembly's T04/T11 take the plans (AC5).
   Plans for 002 are not kept here: the consumer makes them again with `hivewood beats` +
   `director direct --avoid angle:overhead,pov --avoid move:crane,orbit`.
   Hivewood work goes in a git worktree from its `origin/main`, never in its live checkout.
