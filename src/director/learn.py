@@ -1,4 +1,4 @@
-"""Learn from the web (T10, spec F6, ADR 006): candidate lessons from the internet.
+"""Learn from the web (T10) and from the numbers (T11), spec F6, ADR 006: candidate lessons.
 
 The job `learn-web` (`prompts/learn-web.md`, answer schema `prompts/learn-web.schema.json`)
 runs through the brain's runner with only web search and fetch. Its input is the director's
@@ -9,6 +9,10 @@ dropped. It answers with candidate lessons, each with the URL it learned from.
 Each candidate goes through `lessons` on its own: refused (bad lesson), dropped (a test
 failed) or kept (one commit, pushed). The report says what was learned, from where, what
 changed and how to roll it back; it is printed and written next to the drop log.
+
+The job `learn-numbers` (T11) runs with no tools on the platform numbers and the producer's
+findings (`director.numbers`), only for styles with the sample; below it the model is not
+asked. A numbers lesson names as `source` one of the reels or findings it was given.
 """
 
 from __future__ import annotations
@@ -22,10 +26,11 @@ from typing import Any
 
 from brain.claude import Job
 
-from director import check, lessons, live
+from director import check, lessons, live, numbers
 from director.direct import Asker
 
 JOB = Job("learn-web", tools=("WebSearch", "WebFetch"), timeout=30 * 60)
+NUMBERS_JOB = Job("learn-numbers", timeout=20 * 60)
 MAX_CANDIDATES = 5
 SOURCE_SCHEMES = ("https://", "http://")
 SAMPLE_EXAMPLE = "examples/rules/total-length/pass/sample.json"
@@ -59,13 +64,17 @@ class Round:
     notes: str
     results: list[Result]
     report_path: Path | None = None
+    kind: str = "web"  # "web" or "numbers"
+    numbers: str | None = None  # what the numbers round read and let through
 
     def count(self, state: str) -> int:
         return sum(r.state == state for r in self.results)
 
     def as_dict(self) -> dict[str, Any]:
         return {
+            "kind": self.kind,
             "at": self.at.isoformat(timespec="seconds"),
+            "numbers": self.numbers,
             "topic": self.topic,
             "notes": self.notes,
             "report": str(self.report_path) if self.report_path else None,
@@ -110,12 +119,33 @@ def _past(root: Path) -> str:
 
 
 def task(root: Path, topic: str | None = None, limit: int = MAX_CANDIDATES) -> str:
-    """The input of the job: what to look for, and the knowledge it may change."""
+    """The input of the web job: what to look for, and the knowledge it may change."""
+    return _task(
+        root,
+        [
+            f"Topic: {topic}" if topic else "Topic: your choice, where the knowledge is thinnest.",
+            f"Answer with at most {limit} candidate lessons; fewer, or none, is fine.",
+        ],
+    )
+
+
+def numbers_task(root: Path, found: numbers.Numbers, limit: int = MAX_CANDIDATES) -> str:
+    """The input of the numbers job: the numbers by style, and the knowledge it may change."""
+    return _task(
+        root,
+        [
+            f"Answer with at most {limit} candidate lessons; fewer, or none, is fine.",
+            "# The numbers",
+            numbers.summary(found),
+        ],
+    )
+
+
+def _task(root: Path, head: list[str]) -> str:
     sample = (root / SAMPLE_EXAMPLE).read_text(encoding="utf-8").rstrip()
     parts = [
         "# This round",
-        f"Topic: {topic}" if topic else "Topic: your choice, where the knowledge is thinnest.",
-        f"Answer with at most {limit} candidate lessons; fewer, or none, is fine.",
+        *head,
         "# Check primitives (code; a rule names one and sets its parameters)",
         _primitives(),
         "# Lessons already kept, rolled back or dropped (do not repeat them; take a new id)",
@@ -141,15 +171,23 @@ def _refused(doc: Any, n: int, why: str) -> Result:
     )
 
 
-def _candidate(doc: Any, n: int) -> lessons.Lesson | Result:
+Sourced = Callable[[str], str | None]  # why a lesson's source is refused, or None
+
+
+def _url(source: str) -> str | None:
+    if source.startswith(SOURCE_SCHEMES) and " " not in source:
+        return None
+    return "`source` must be the URL it was learned from"
+
+
+def _candidate(doc: Any, n: int, sourced: Sourced = _url) -> lessons.Lesson | Result:
     """A lesson from one candidate of the answer, or why it is refused."""
     try:
         lesson = lessons.parse(doc, f"candidate {n}")
     except lessons.LessonError as err:
         return _refused(doc, n, str(err))
-    if not lesson.source.startswith(SOURCE_SCHEMES) or " " in lesson.source:
-        return _refused(doc, n, f"candidate {n}: `source` must be the URL it was learned from")
-    return lesson
+    why = sourced(lesson.source)
+    return _refused(doc, n, f"candidate {n}: {why}") if why else lesson
 
 
 def _applied(lesson: lessons.Lesson, root: Path, apply: Apply) -> Result:
@@ -182,30 +220,89 @@ def learn_web(
     """One round: ask the web job, put each candidate through the lessons, write the report."""
     root = root or lessons.default_root()
     lessons.ready(root)  # refuse before a long model run, and read the pulled knowledge
-    run = apply or (lambda lesson, where: lessons.apply(lesson, where))
     started = now()
     answer = asker.ask(JOB, task(root, topic, limit))
-    candidates = answer.get("candidates") or []
-    results = []
-    for n, doc in enumerate(candidates, 1):
-        if n > limit:
-            results.append(_refused(doc, n, f"over the limit of {limit} candidates a round"))
-            continue
-        made = _candidate(doc, n)
-        results.append(made if isinstance(made, Result) else _applied(made, root, run))
-    done = Round(started, topic, " ".join(str(answer.get("notes") or "").split()), results)
+    done = Round(started, topic, _notes(answer), _results(answer, root, limit, apply, _url))
     if write:
         done.report_path = _write(root, done)
     return done
 
 
+def learn_numbers(
+    asker: Asker,
+    root: Path | None = None,
+    *,
+    config: Path | None = None,
+    limit: int = MAX_CANDIDATES,
+    minimum: int = numbers.MIN_REELS,
+    apply: Apply | None = None,
+    now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    write: bool = True,
+) -> Round:
+    """One round from the numbers: read and join them, ask only when a style has the sample
+    or a finding is usable, put each candidate through the lessons, write the report."""
+    root = root or lessons.default_root()
+    lessons.ready(root)
+    started = now()
+    found = read_numbers(root, config, minimum)
+    if not found.sources():
+        notes = "No style has the sample and no finding joins to one: the model was not asked."
+        done = Round(started, None, notes, [], kind="numbers", numbers=found.gate())
+    else:
+        allowed = found.sources()
+
+        def sourced(source: str) -> str | None:
+            return None if source in allowed else "`source` must be a reel or finding it was given"
+
+        answer = asker.ask(NUMBERS_JOB, numbers_task(root, found, limit))
+        results = _results(answer, root, limit, apply, sourced)
+        done = Round(started, None, _notes(answer), results, kind="numbers", numbers=found.gate())
+    if write:
+        done.report_path = _write(root, done)
+    return done
+
+
+def read_numbers(
+    root: Path, config: Path | None = None, minimum: int = numbers.MIN_REELS
+) -> numbers.Numbers:
+    """The numbers joined to the styles of this checkout; findings learned from before left out."""
+    found = numbers.read(numbers.config_path(config), styles(root), minimum)
+    past = {e["source"] for e in lessons.history(root) + lessons.dropped(root)}
+    found.findings = [f for f in found.findings if f.source not in past]
+    return found
+
+
+def styles(root: Path) -> list[str]:
+    """The style ids of the checkout lessons go into."""
+    return [p.stem for p in (root / "knowledge" / "styles").glob("*.yaml")]
+
+
+def _notes(answer: dict[str, Any]) -> str:
+    return " ".join(str(answer.get("notes") or "").split())
+
+
+def _results(
+    answer: dict[str, Any], root: Path, limit: int, apply: Apply | None, sourced: Sourced
+) -> list[Result]:
+    run = apply or (lambda lesson, where: lessons.apply(lesson, where))
+    results = []
+    for n, doc in enumerate(answer.get("candidates") or [], 1):
+        if n > limit:
+            results.append(_refused(doc, n, f"over the limit of {limit} candidates a round"))
+            continue
+        made = _candidate(doc, n, sourced)
+        results.append(made if isinstance(made, Result) else _applied(made, root, run))
+    return results
+
+
 def report(done: Round) -> str:
     """The round in short text for him: learned, from where, changed, how to roll back."""
-    head = f"Learning from the web, {done.at:%Y-%m-%d %H:%M} UTC" + (
+    head = f"Learning from the {done.kind}, {done.at:%Y-%m-%d %H:%M} UTC" + (
         f", topic: {done.topic}" if done.topic else ""
     )
     lines = [
         head,
+        *([f"Numbers: {done.numbers}"] if done.numbers else []),
         f"Kept {done.count('kept')}, dropped {done.count('dropped')}, "
         f"refused {done.count('refused')}.",
     ]
@@ -238,6 +335,6 @@ def reports_dir(root: Path) -> Path:
 def _write(root: Path, done: Round) -> Path:
     folder = reports_dir(root)
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"learn-web-{done.at:%Y%m%dT%H%M%SZ}.md"
+    path = folder / f"learn-{done.kind}-{done.at:%Y%m%dT%H%M%SZ}.md"
     path.write_text(report(done), encoding="utf-8")
     return path

@@ -1,0 +1,38 @@
+{
+  "title": "learn-numbers answer",
+  "description": "Candidate lessons from the platform numbers and the producer's findings. Each candidate is a lesson of director.lessons (T09): whole files under knowledge/ or examples/, with the reel or finding it was learned from. The director validates and tests each one; this schema only shapes the answer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["candidates", "notes"],
+  "properties": {
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "source", "reason", "changes"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"},
+          "title": {"type": "string", "minLength": 1},
+          "source": {"type": "string", "pattern": "^(stats|finding):\\S+$"},
+          "reason": {"type": "string", "minLength": 1},
+          "changes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path"],
+              "properties": {
+                "path": {"type": "string", "pattern": "^(knowledge|examples)/"},
+                "content": {"type": "string"},
+                "delete": {"type": "boolean", "const": true}
+              }
+            }
+          }
+        }
+      }
+    },
+    "notes": {"type": "string"}
+  }
+}
