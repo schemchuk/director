@@ -96,3 +96,20 @@ task branch with `--avoid angle:overhead,pov --avoid move:crane,orbit` and `--so
 the consumer's nine sound ids. Both styles pass on the first answer; every plan sound is one
 of the nine, so the assembly finds a file for each: comedy 8 shots, sounds `creak`, `pop`;
 ad 13 shots, sounds `creak`, `pop`, `whistle`. Without `--sounds` plans are as before.
+
+## Issue #24: a tail after each line (2026-12-05)
+
+The consumer's daily render found assembly refusing reel 002's plan at timing: 20.27 s
+against 17.5 s. `line-fits` let a line shot run 10% short of its line and kept no tail, while
+assembly never cuts speech and gives a shot at least its lines, 0.25 s between two of them
+and 0.25 s after the last. Now `line-fits` asks exactly that (`breath_s`, `tail_s`, no
+undershoot); the prompt gives the line shots what they need first and the silent shots
+the rest. Speech sets its own pace: `shot_length_range` lets a line shot hold its line past
+the style's longest shot, and `cut_rhythm` leaves the time a line needs beyond the mean out
+of the mean (otherwise reel 002 has no action-ad plan: its lines and tails take 16.2 s
+of 17.5).
+
+The old 002 plan now fails `line-fits` on the same six shots the issue names. Directed again
+with `--avoid` and the nine `--sounds`: both styles pass (comedy 7 shots, ad 8), and
+assembly's own `timing.build` over the consumer's assets takes both at 17.6 s (frame
+rounding, +0.017 s on five line shots), the old plan still refused.

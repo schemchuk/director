@@ -1,8 +1,11 @@
-# A voiced line is heard in full: the shots carrying it run at least as long as the line.
+# A voiced line is heard in full: a shot carrying lines runs as long as the edit needs to say them.
 primitive: line_fits
 params:
-  tolerance: 0.1
+  tolerance: 0
+  breath_s: 0.25
+  tail_s: 0.25
 reason: >-
-  A shot cut before its line ends chops the line or forces the edit to stretch the shot.
-  When the script gives a line's `length_s`, the shots carrying that line run at least that
-  long (within the tolerance, a share of the line).
+  The edit never cuts speech: it stretches a shot that is too short for its lines, and the
+  reel runs past its length. When the script gives a line's `length_s`, a shot carrying
+  lines runs at least those lines, a breath (`breath_s`) between two of them and a tail
+  (`tail_s`) after the last, the numbers a consumer's edit adds (assembly's timing).

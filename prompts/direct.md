@@ -27,10 +27,14 @@ software settings.
 ## How to direct
 
 - Every line of the script is in one shot that carries no other line. Frame it on the
-  speaker or on the one the line hits. A line longer than the style lets a shot run goes
-  on over the next shot (a reaction, the one it hits), which also carries no other line.
-- A line with `length_s` takes that long to say: its shot runs at least that long. Put the
-  pace in the shots between lines (reactions, inserts, the payoff), not in cutting a line short.
+  speaker or on the one the line hits. A line longer than the style lets a shot run keeps
+  its one shot, held as long as the line needs.
+- A line with `length_s` takes that long to say, and the edit keeps 0.25 s after it: its
+  shot runs at least `length_s` + 0.25 s, never less (a shot with two lines adds 0.25 s
+  between them too). The edit never cuts speech; a shorter shot is stretched and the reel
+  runs long. Give the line shots what they need first; the silent shots (reactions,
+  inserts, the payoff) take what is left of the script's length. Put the pace there, not
+  in cutting a line short.
 - Every silent payoff (an action with `payoff: true`) gets its own shot with no lines,
   held long enough to read. Set it up before; close on a short reaction if time allows.
 - The first shot shows the hook beat and starts at 0 s.
