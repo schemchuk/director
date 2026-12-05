@@ -1,0 +1,11 @@
+{
+  "title": "bot-answer answer",
+  "description": "How the director bot reads his message about one open proposal: yes, no, or a question, with a short reply in Ukrainian.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reading", "reply"],
+  "properties": {
+    "reading": {"type": "string", "enum": ["yes", "no", "question"]},
+    "reply": {"type": "string"}
+  }
+}

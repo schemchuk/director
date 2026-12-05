@@ -1,0 +1,18 @@
+# The director bot (T12, ADR 008): long-polls Telegram for his answers to proposals.
+# Runs from the live clone (ADR 005). Token and chat id: ~/.config/director/env (mode 600),
+# names BRAIN_BOT_TOKEN and BRAIN_CHAT_ID. Install: see deploy/README.md.
+[Unit]
+Description=Director bot (Telegram reports and proposals)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/director
+ExecStart=/usr/bin/env uv run --project %h/.local/share/director --quiet director bot serve
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target
