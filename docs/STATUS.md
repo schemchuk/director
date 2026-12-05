@@ -100,9 +100,10 @@ Handoff for the next session (updated 2026-12-05).
   source is a given `stats:<project>/<video>` or `finding:<id>`. Live clone today: 7 reels
   (Hivewood 4, beekeeper 3), none from a plan, 0 findings: no numbers lesson until consumers
   publish reels made by `direct` and write the plan id into their stats.
-- **Next step:** T12 (director bot) needs **H1**, his step: a new bot "режисер" in
-  BotFather, token into `.env` here (not there yet). Without it, T14 (skills) can go first if
-  the producer agrees. Assembly's T04/T11 take the plans (AC5).
+- **H1 done (2026-12-05):** bot @rezhyser_studio_bot ("режисер"); `.env` here (mode 600,
+  ignored) holds `BRAIN_BOT_TOKEN` and `BRAIN_CHAT_ID` (the names `brain.telegram` reads);
+  a test message reached him.
+- **Next step:** T12 (director bot). Assembly's T04/T11 take the plans (AC5).
   Plans for 002 are not kept here: the consumer makes them again with `hivewood beats` +
   `director direct --avoid angle:overhead,pov --avoid move:crane,orbit`.
   Hivewood work goes in a git worktree from its `origin/main`, never in its live checkout.
