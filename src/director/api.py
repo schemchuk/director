@@ -30,13 +30,15 @@ def _contract_error(err: contracts.ContractError) -> InputError:
     return InputError(f"{err.source}: invalid", err.problems)
 
 
-def avoid(text: Sequence[str]) -> tuple[check.Rule, ...]:
-    """The `avoid` rule of this call as a tuple (empty without it)."""
+def call_rules(
+    avoid_text: Sequence[str], sounds_text: Sequence[str] = ()
+) -> tuple[check.Rule, ...]:
+    """The rules of this call only: `avoid` and `sounds`, each when given."""
     try:
-        rule = check.avoid_rule(text)
+        rules = (check.avoid_rule(avoid_text), check.sounds_rule(sounds_text))
     except ValueError as err:
         raise InputError(f"director: {err}") from err
-    return () if rule is None else (rule,)
+    return tuple(r for r in rules if r is not None)
 
 
 def styles() -> list[dict[str, Any]]:
@@ -48,10 +50,14 @@ def styles() -> list[dict[str, Any]]:
 
 
 def check_files(
-    plan_path: Path, script_path: Path, style_id: str | None = None, avoid_text: Sequence[str] = ()
+    plan_path: Path,
+    script_path: Path,
+    style_id: str | None = None,
+    avoid_text: Sequence[str] = (),
+    sounds_text: Sequence[str] = (),
 ) -> dict[str, Any]:
     """The verdict on a plan file: ok, style, rule ids, failures."""
-    extra = avoid(avoid_text)
+    extra = call_rules(avoid_text, sounds_text)
     try:
         contracts.validate_file("plan", plan_path, script_path)
         plan = contracts.load(plan_path)
@@ -85,9 +91,10 @@ def direct_file(
     major: str = "v1",
     avoid_text: Sequence[str] = (),
     out: Path | None = None,
+    sounds_text: Sequence[str] = (),
 ) -> Directed:
     """Direct a script file; write the plan to `out` if given."""
-    extra = avoid(avoid_text)
+    extra = call_rules(avoid_text, sounds_text)
     try:
         warning = live.before_direct()
     except live.LiveError as err:

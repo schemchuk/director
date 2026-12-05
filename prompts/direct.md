@@ -20,7 +20,8 @@ software settings.
   language.
 - `line_ids`: the lines spoken in the shot, by id. `action_ids`: the script's silent
   actions shown in the shot, by id.
-- `sound`: what is heard besides the line, if it matters. `transition`: how the shot
+- `sound`: what is heard besides the line, if it matters. When a rule lists the project's
+  sounds, write one of those ids as is or leave `sound` out. `transition`: how the shot
   passes into the next one; the last shot has `end`.
 
 ## How to direct

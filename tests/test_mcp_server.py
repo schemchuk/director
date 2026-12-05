@@ -94,6 +94,10 @@ def test_check_passes_the_sample_and_fails_on_avoid() -> None:
         )
         assert not avoided["ok"]
         assert {f["rule"] for f in avoided["failures"]} == {"avoid"}
+        unheard = await call(
+            "check", {"plan": str(PLAN), "script": str(SCRIPT), "sounds": ["knock"]}
+        )
+        assert {f["rule"] for f in unheard["failures"]} == {"sounds"}
 
     session(served(), steps)
 

@@ -239,3 +239,54 @@ def test_cli_avoid_on_direct_and_check(tmp_path: Path, capsys: pytest.CaptureFix
     assert main(["check", str(out), "--script", str(script), "--avoid", "move:push_in"]) == 1
     assert "move push_in is not rendered" in capsys.readouterr().out
     assert main(["check", str(out), "--script", str(script), "--avoid", "lens"]) == 2
+
+
+def test_sound_id_follows_assemblys_rule() -> None:
+    from director import check
+
+    assert check.sound_id("Plate scrape") == "plate-scrape"
+    assert check.sound_id("  door: knock!! ") == "door-knock"
+
+
+def test_sounds_rule_passes_known_and_fails_unknown_sounds() -> None:
+    from director import check
+
+    plan = _sample("shotplan.v1.json")
+    script = _sample("script.v1.json")
+    used = sorted({s["sound"] for s in plan["shots"] if s.get("sound")})
+    assert used  # the sample names sounds
+    known = check.sounds_rule([",".join(used), "knock"])
+    assert known is not None and "knock" in known.params["ids"]
+    assert check.run(plan, script, [known]) == []
+    narrow = check.sounds_rule([used[0]])
+    assert narrow is not None
+    failures = check.run(plan, script, [narrow])
+    assert failures and {f.rule for f in failures} == {"sounds"}
+    assert all("not one of the project's sounds" in f.why for f in failures)
+    assert check.sounds_rule([]) is None and check.sounds_rule([" , "]) is None
+
+
+def test_sounds_go_to_the_model_and_failures_back() -> None:
+    from director import check
+
+    rule = check.sounds_rule(["knock"])
+    assert rule is not None
+    fake = Fake(GOOD, GOOD, GOOD)
+    result = direct.direct(
+        _sample("script.v1.json"), "lively-comedy", fake, now=lambda: NOW, extra=(rule,)
+    )
+    assert not result.ok and {f.rule for f in result.failures} == {"sounds"}
+    assert "only these sounds: knock" in fake.tasks[0]
+    assert "is not one of the project's sounds" in fake.tasks[1]
+
+
+def test_cli_sounds_on_direct_and_check(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    script = _write(tmp_path, "script.json", _sample("script.v1.json"))
+    out = tmp_path / "plan.json"
+    used = ",".join(s["sound"] for s in GOOD["shots"] if s.get("sound"))
+    args = ["direct", str(script), "--out", str(out), "--sounds", used]
+    assert main(args, asker=Fake(GOOD)) == 0
+    assert main(["check", str(out), "--script", str(script), "--sounds", used]) == 0
+    capsys.readouterr()
+    assert main(["check", str(out), "--script", str(script), "--sounds", "knock"]) == 1
+    assert "is not one of the project's sounds" in capsys.readouterr().out

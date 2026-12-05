@@ -5,6 +5,7 @@ rule (`knowledge/rules/*.yaml`) picks one primitive and its parameters. New prim
 code and come in a reviewed task; learning only picks, tunes and combines them.
 """
 
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -289,6 +290,43 @@ def avoid_rule(text: Iterable[str]) -> Rule | None:
     named = "; ".join(f"{f} {', '.join(v)}" for f, v in values.items())
     reason = f"The engine that renders this plan cannot do: {named}. Never use them."
     return Rule("avoid", "avoid", {"values": values}, reason)
+
+
+def sound_id(text: str) -> str:
+    """The sound id a plan's `sound` text asks for, by assembly's rule: lower case, each run
+    of other characters a `-` ("Plate scrape" -> `plate-scrape`)."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+@primitive
+def sounds_from(plan: Doc, script: Doc, *, ids: list[str] | None = None) -> list[Problem]:
+    """Every shot's `sound`, if any, names one of the project's sounds (`ids`)."""
+    known = set(ids or [])
+    problems = []
+    for shot in plan["shots"]:
+        text = shot.get("sound")
+        if text and sound_id(text) not in known:
+            problems.append(
+                Problem(shot["id"], f"sound {text!r} is not one of the project's sounds")
+            )
+    return problems
+
+
+def sounds_rule(text: Iterable[str]) -> Rule | None:
+    """The rule of `--sounds id,id ...` (several allowed); None when empty."""
+    ids: list[str] = []
+    for item in text:
+        for name in item.split(","):
+            sid = sound_id(name)
+            if sid and sid not in ids:
+                ids.append(sid)
+    if not ids:
+        return None
+    reason = (
+        f"The project has only these sounds: {', '.join(ids)}. A shot's `sound` is one of "
+        "these ids, written as is, or empty; never another sound."
+    )
+    return Rule("sounds", "sounds_from", {"ids": ids}, reason)
 
 
 def run(plan: Doc, script: Doc, rules: Iterable[Rule]) -> list[Failure]:

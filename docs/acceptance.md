@@ -88,3 +88,11 @@ Same day. The consumer's `beats` now reads its timeline: `script/v1.1`, each lin
 
 Found on the way: two `direct` calls at once both pulled the live clone and the second git
 failed (the run went on, with a warning). Fixed: one pull at a time under a lock.
+
+## T16: sounds the project has (2026-12-05)
+
+Reel 002's script from the consumer's `beats` (v1.1, voiced lengths), directed from the
+task branch with `--avoid angle:overhead,pov --avoid move:crane,orbit` and `--sounds` set to
+the consumer's nine sound ids. Both styles pass on the first answer; every plan sound is one
+of the nine, so the assembly finds a file for each: comedy 8 shots, sounds `creak`, `pop`;
+ad 13 shots, sounds `creak`, `pop`, `whistle`. Without `--sounds` plans are as before.
