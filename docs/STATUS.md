@@ -91,8 +91,18 @@ Handoff for the next session (updated 2026-12-05).
   the model asked for a primitive `product_early` (code: a proposal for a task, not a
   lesson). No real lesson in the live clone yet: the first comes with T13's timer or a run
   by hand.
-- **Next step:** assembly's T04/T11 take the plans (AC5); here T11 (learn from platform
-  numbers and the producer's findings), in the producer's order.
+- **T11 (PR #18, 2026-12-05):** `director learn numbers [--producer] [--limit] [--summary]
+  [--json]` (`director.numbers`, `prompts/learn-numbers.md`, no tools): stats folders and
+  `findings/` from the producer's `config/projects.toml` (default its checkout, or
+  `DIRECTOR_PRODUCER_CONFIG`); `stats/v1`, `v1.1` copied from the producer at `9b2c329`
+  (`schema/README.md`), an unknown minor refused by name. Plan id names the style; a style
+  needs 10 reels with a plan and a curve, else the model is not asked. A numbers lesson's
+  source is a given `stats:<project>/<video>` or `finding:<id>`. Live clone today: 7 reels
+  (Hivewood 4, beekeeper 3), none from a plan, 0 findings: no numbers lesson until consumers
+  publish reels made by `direct` and write the plan id into their stats.
+- **Next step:** T12 (director bot) needs **H1**, his step: a new bot "режисер" in
+  BotFather, token into `.env` here (not there yet). Without it, T14 (skills) can go first if
+  the producer agrees. Assembly's T04/T11 take the plans (AC5).
   Plans for 002 are not kept here: the consumer makes them again with `hivewood beats` +
   `director direct --avoid angle:overhead,pov --avoid move:crane,orbit`.
   Hivewood work goes in a git worktree from its `origin/main`, never in its live checkout.
