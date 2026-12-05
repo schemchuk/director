@@ -103,7 +103,14 @@ Handoff for the next session (updated 2026-12-05).
 - **H1 done (2026-12-05):** bot @rezhyser_studio_bot ("режисер"); `.env` here (mode 600,
   ignored) holds `BRAIN_BOT_TOKEN` and `BRAIN_CHAT_ID` (the names `brain.telegram` reads);
   a test message reached him.
-- **Next step:** T12 (director bot). Assembly's T04/T11 take the plans (AC5).
+- **T12 (PR #19, 2026-12-05):** `director.bot`: `director send report|proposal`, `director
+  bot serve|proposals [id]` (exit 0 yes, 1 no/expired, 4 open). Answers by button, plain
+  word, voice (whisper) or a longer message read by the model job `bot-answer` (yes, no or
+  a question, answered from the proposal). Open 7 days = no. Proposals in
+  `~/.local/state/director/proposals/`; token in `~/.config/director/env` (600). Service
+  `director-bot` (systemd user, live clone) enabled and running; a live report reached him,
+  test proposal `p-20261205-074628-2c47` sent for his button.
+- **Next step:** T13 (weekly learning timer). Assembly's T04/T11 take the plans (AC5).
   Plans for 002 are not kept here: the consumer makes them again with `hivewood beats` +
   `director direct --avoid angle:overhead,pov --avoid move:crane,orbit`.
   Hivewood work goes in a git worktree from its `origin/main`, never in its live checkout.
