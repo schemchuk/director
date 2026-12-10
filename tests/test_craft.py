@@ -24,6 +24,7 @@ def test_craft_covers_what_the_direct_prompt_needs() -> None:
         "shot-list",
         "silent-payoffs",
         "vertical-frame",
+        "walks-and-places",
     } <= {n.id for n in NOTES}
 
 

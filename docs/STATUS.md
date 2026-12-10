@@ -1,10 +1,10 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-05).
+Handoff for the next session (updated 2026-12-10).
 
-- **Next step (2026-12-10, his "так"):** T18 (craft note `walks-and-places`), one task, one
-  window, branch `feat/T18-walks-and-places`. From the drawn-art track (assembly#31,
-  hivewood#74). T17 is done (below).
+- **Next step (2026-12-10):** a direction for a walk (a field in a shot's `moves`, so the
+  consumer can fill assembly's `from`/`to`; hivewood#78 found it missing). Not yet a task: needs
+  his "так" before it is cut. T17 and T18 are done (below).
 - **Gate:** 5, code. Tasks approved ("так" 2026-12-04, PR #4, checked against the
   producer's needs: T01-T06 first).
 - **Done:** T01 (PR #5, 2026-12-04): package, CLI `director --version`, ruff, mypy strict,
@@ -143,6 +143,9 @@ Handoff for the next session (updated 2026-12-05).
   (assembly's numbers, kept as rule params); line shots may pass the style's longest shot
   and are not held against `cut_rhythm`'s mean. New 002 plans in both styles pass assembly's
   timing at 17.6 s (`docs/acceptance.md`).
+- **T18 (2026-12-10, his "так"):** `knowledge/craft/walks-and-places.md`: a walk held in one
+  wide or full shot, the entry its own beat, cut on the arrival; a time of day or a place sets
+  light and mood, not shot sizes. The prompt carries every craft note, so it carries this one.
 - **T17 (PR #29, 2026-12-10, his "так"):** `--moves id,id` on `direct` and `check` (MCP
   `moves`): `shotplan/v1.1` shot field `moves` = list of `{who, move}` (`who` a cast id, checked
   against the script; `move` a project movement id). Rule `moves` (primitive `moves_from`)
