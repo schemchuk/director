@@ -137,7 +137,7 @@
             }
           },
           "moves": {
-            "description": "Movements the heroes make in this shot (since shotplan/v1.1): a cast id and a movement id the project has. Old readers skip it.",
+            "description": "Movements the heroes make in this shot (since shotplan/v1.1): a cast id and a movement id the project has; a walk that goes somewhere also says `from` and `to` (since shotplan/v1.2). Old readers skip it.",
             "type": "array",
             "items": {
               "type": "object",
@@ -156,6 +156,16 @@
                   "description": "A movement id of the project, e.g. walk or head_shake.",
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+                },
+                "from": {
+                  "description": "Where a walk that goes somewhere starts; with `to`, never equal to it.",
+                  "type": "string",
+                  "enum": ["left", "center", "right", "foreground", "background"]
+                },
+                "to": {
+                  "description": "Where it ends.",
+                  "type": "string",
+                  "enum": ["left", "center", "right", "foreground", "background"]
                 }
               }
             }

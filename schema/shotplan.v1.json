@@ -97,7 +97,7 @@
           "items": { "$ref": "#/$defs/id" }
         },
         "moves": {
-          "description": "Movements the heroes make in this shot (since shotplan/v1.1): a cast id and a movement id the project has. Old readers skip it.",
+          "description": "Movements the heroes make in this shot (since shotplan/v1.1): a cast id and a movement id the project has; a walk that goes somewhere also says `from` and `to` (since shotplan/v1.2). Old readers skip it.",
           "type": "array",
           "items": {
             "type": "object",
@@ -105,7 +105,9 @@
             "required": ["who", "move"],
             "properties": {
               "who": { "description": "A cast id of the script.", "$ref": "#/$defs/id" },
-              "move": { "description": "A movement id of the project, e.g. walk or head_shake.", "$ref": "#/$defs/id" }
+              "move": { "description": "A movement id of the project, e.g. walk or head_shake.", "$ref": "#/$defs/id" },
+              "from": { "description": "Where a walk that goes somewhere starts; with `to`, never equal to it.", "type": "string", "enum": ["left", "center", "right", "foreground", "background"] },
+              "to": { "description": "Where it ends.", "type": "string", "enum": ["left", "center", "right", "foreground", "background"] }
             }
           }
         },

@@ -164,6 +164,17 @@ reads the same `stats/v1` files as the producer.
 - **Done when:** the craft tests pass (credited, short, only contract words in backticks)
   and the prompt carries the note.
 
+### T19 — A walk has a direction (from the drawn-art track, his word 2026-12-10)
+- His word: the heroes walk forward, back, left and right, never sideways like crabs; the
+  consumer's heroes get side and back views (assembly T20, hivewood T53), and a walk must say
+  which way it goes.
+- `shotplan/v1.2`: a `moves` entry may carry `from` and `to`, two place words of the frame
+  (`left`, `center`, `right`, `foreground`, `background`; never `off_screen`). The `moves`
+  rule fails one without the other and two equal ones; the prompt says a walk that goes
+  somewhere has both, goes one way, and leaves the way it entered.
+- **Done when:** pass example with a direction, the fail cases, a plan with directions is
+  `shotplan/v1.2`, old plans pass.
+
 ## His steps
 
 - **H1:** a new bot in BotFather (name "режисер"), token into `.env` (guide with a link at

@@ -71,6 +71,8 @@ def build_plan(
     last = shots[-1]
     if contract == "shotplan/v1" and any("moves" in shot for shot in shots):
         contract = "shotplan/v1.1"  # `moves` came with the first minor; old readers skip it
+        if any("from" in m for shot in shots for m in shot.get("moves", [])):
+            contract = "shotplan/v1.2"  # a walk's `from` and `to` came with the second
     return {
         "contract": contract,
         "id": plan_id(script, style, now),

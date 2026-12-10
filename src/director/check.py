@@ -375,7 +375,7 @@ def sounds_rule(text: Iterable[str]) -> Rule | None:
 
 @primitive
 def moves_from(plan: Doc, script: Doc, *, ids: list[str] | None = None) -> list[Problem]:
-    """Every `moves` entry of a shot names a movement of the project (`ids`)."""
+    """Every `moves` entry names a movement of the project; `from` and `to` come together."""
     known = set(ids or [])
     problems = []
     for shot in plan["shots"]:
@@ -385,6 +385,20 @@ def moves_from(plan: Doc, script: Doc, *, ids: list[str] | None = None) -> list[
                     Problem(
                         shot["id"],
                         f"movement {entry['move']!r} is not one of the project's movements",
+                    )
+                )
+            if ("from" in entry) != ("to" in entry):
+                problems.append(
+                    Problem(
+                        shot["id"], f"movement {entry['move']!r}: `from` and `to` come together"
+                    )
+                )
+            elif "from" in entry and entry["from"] == entry["to"]:
+                problems.append(
+                    Problem(
+                        shot["id"],
+                        f"movement {entry['move']!r} starts and ends at {entry['from']!r}: "
+                        "a walk that goes somewhere changes place",
                     )
                 )
     return problems
@@ -402,7 +416,8 @@ def moves_rule(text: Iterable[str]) -> Rule | None:
         return None
     reason = (
         f"The project has only these movements: {', '.join(ids)}. A shot's `moves` entry "
-        "(who, move) uses one of these ids, written as is; never another movement."
+        "(who, move) uses one of these ids, written as is; never another movement. A walk that "
+        "goes somewhere also carries `from` and `to`, two different place words."
     )
     return Rule("moves", "moves_from", {"ids": ids}, reason)
 

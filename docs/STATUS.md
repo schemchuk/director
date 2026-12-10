@@ -2,9 +2,8 @@
 
 Handoff for the next session (updated 2026-12-10).
 
-- **Next step (2026-12-10):** a direction for a walk (a field in a shot's `moves`, so the
-  consumer can fill assembly's `from`/`to`; hivewood#78 found it missing). Not yet a task: needs
-  his "так" before it is cut. T17 and T18 are done (below).
+- **Next step (2026-12-10):** none open here. T19 done (below); the consumer fills assembly's
+  `from`/`to` from it (hivewood T54).
 - **Gate:** 5, code. Tasks approved ("так" 2026-12-04, PR #4, checked against the
   producer's needs: T01-T06 first).
 - **Done:** T01 (PR #5, 2026-12-04): package, CLI `director --version`, ruff, mypy strict,
@@ -143,6 +142,10 @@ Handoff for the next session (updated 2026-12-10).
   (assembly's numbers, kept as rule params); line shots may pass the style's longest shot
   and are not held against `cut_rhythm`'s mean. New 002 plans in both styles pass assembly's
   timing at 17.6 s (`docs/acceptance.md`).
+- **T19 (2026-12-10, his word: heroes walk forward and sideways, not like crabs):** a `moves`
+  entry may carry `from` and `to`, place words of the frame (`left center right foreground
+  background`, `shotplan/v1.2`); the `moves` rule fails a lone one or two equal; the prompt tells
+  a walk to go one way and the exit to continue the entry. Example `walk-in-from-left`.
 - **T18 (2026-12-10, his "так"):** `knowledge/craft/walks-and-places.md`: a walk held in one
   wide or full shot, the entry its own beat, cut on the arrival; a time of day or a place sets
   light and mood, not shot sizes. The prompt carries every craft note, so it carries this one.
