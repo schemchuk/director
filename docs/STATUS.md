@@ -2,6 +2,8 @@
 
 Handoff for the next session (updated 2026-12-05).
 
+- **Next step (2026-12-10, his "так"):** T17 (`--moves`, `shotplan/v1.1` `moves`; one task, one
+  window, branch `feat/T17-moves`), then T18. From the drawn-art track (assembly#31, hivewood#74).
 - **Gate:** 5, code. Tasks approved ("так" 2026-12-04, PR #4, checked against the
   producer's needs: T01-T06 first).
 - **Done:** T01 (PR #5, 2026-12-04): package, CLI `director --version`, ruff, mypy strict,
