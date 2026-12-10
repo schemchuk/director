@@ -158,6 +158,7 @@ def _plan_problems(plan: dict[str, Any], script: dict[str, Any] | None) -> list[
         refs.append(("line", "line_ids", shot.get("line_ids", [])))
         refs.append(("action", "action_ids", shot.get("action_ids", [])))
         refs.append(("cast", "frame", [f["who"] for f in shot["frame"]]))
+        refs.append(("cast", "moves", [m["who"] for m in shot.get("moves", [])]))
         for kind, field, values in refs:
             for value in values:
                 if value not in ids[kind]:

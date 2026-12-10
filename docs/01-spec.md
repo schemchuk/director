@@ -38,6 +38,8 @@ projects, so a lesson learned on one reel improves every project at once.
   the length, the format, and a unique id.
 - A project may pass the sounds it has; then every sound in the plan is one of them, so
   the assembly finds a file for each.
+- A project may pass the movements its heroes have (`walk`, `head_shake`, ...); a shot may
+  then name who does which one (`moves`, `shotplan/v1.1`), only from that list.
 - The plan has room for an engine's cost estimate per shot and per reel, left empty while
   only free engines are used.
 

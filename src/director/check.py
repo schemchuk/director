@@ -373,6 +373,40 @@ def sounds_rule(text: Iterable[str]) -> Rule | None:
     return Rule("sounds", "sounds_from", {"ids": ids}, reason)
 
 
+@primitive
+def moves_from(plan: Doc, script: Doc, *, ids: list[str] | None = None) -> list[Problem]:
+    """Every `moves` entry of a shot names a movement of the project (`ids`)."""
+    known = set(ids or [])
+    problems = []
+    for shot in plan["shots"]:
+        for entry in shot.get("moves", []):
+            if entry["move"] not in known:
+                problems.append(
+                    Problem(
+                        shot["id"],
+                        f"movement {entry['move']!r} is not one of the project's movements",
+                    )
+                )
+    return problems
+
+
+def moves_rule(text: Iterable[str]) -> Rule | None:
+    """The rule of `--moves id,id ...` (several allowed); None when empty."""
+    ids: list[str] = []
+    for item in text:
+        for name in item.split(","):
+            mid = name.strip()
+            if mid and mid not in ids:
+                ids.append(mid)
+    if not ids:
+        return None
+    reason = (
+        f"The project has only these movements: {', '.join(ids)}. A shot's `moves` entry "
+        "(who, move) uses one of these ids, written as is; never another movement."
+    )
+    return Rule("moves", "moves_from", {"ids": ids}, reason)
+
+
 def run(plan: Doc, script: Doc, rules: Iterable[Rule]) -> list[Failure]:
     """Check a valid plan against its valid script. No failures means pass."""
     failures = []

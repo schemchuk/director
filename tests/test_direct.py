@@ -290,3 +290,105 @@ def test_cli_sounds_on_direct_and_check(tmp_path: Path, capsys: pytest.CaptureFi
     capsys.readouterr()
     assert main(["check", str(out), "--script", str(script), "--sounds", "knock"]) == 1
     assert "is not one of the project's sounds" in capsys.readouterr().out
+
+
+# --- T17: movements the project has (`--moves`, shotplan/v1.1 `moves`) ---
+
+MOVES = ["walk", "wave", "head_shake"]
+MOVE_EXAMPLES = sorted(
+    (Path(__file__).resolve().parents[1] / "examples" / "moves").glob("*/*.json")
+)
+
+
+def _with_moves() -> dict[str, Any]:
+    shots = json.loads(json.dumps(GOOD["shots"]))
+    shots[0]["moves"] = [{"who": "a", "move": "walk"}]
+    shots[2]["moves"] = [{"who": "b", "move": "head_shake"}]
+    return {"shots": shots}
+
+
+@pytest.mark.parametrize("path", MOVE_EXAMPLES, ids=lambda p: f"{p.parent.name}/{p.stem}")
+def test_moves_examples_meet_their_verdict(path: Path) -> None:
+    from director import check, contracts
+
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    script = _sample("script.v1.json")
+    contracts.validate(doc["plan"], "plan", script=script)  # fails by rule, not schema
+    rule = check.moves_rule(doc["moves"])
+    assert rule is not None
+    failures = check.run(doc["plan"], script, [rule])
+    if path.parent.name == "pass":
+        assert not failures, [str(f) for f in failures]
+    else:
+        assert failures and {f.rule for f in failures} == {"moves"}
+        assert all("not one of the project's movements" in f.why for f in failures)
+
+
+def test_both_verdicts_have_examples() -> None:
+    assert {p.parent.name for p in MOVE_EXAMPLES} == {"pass", "fail"}
+
+
+def test_moves_rule_reads_the_list() -> None:
+    from director import check
+
+    rule = check.moves_rule(["walk, wave", "walk", "head_shake"])
+    assert rule is not None and rule.params["ids"] == MOVES
+    assert check.moves_rule([]) is None and check.moves_rule([" , "]) is None
+
+
+def test_moves_need_a_cast_id_and_old_plans_stay_valid() -> None:
+    from director import contracts
+
+    script = _sample("script.v1.json")
+    old = _sample("shotplan.v1.json")
+    contracts.validate(old, "plan", script=script)  # no `moves`: still valid
+    new = {**old, "contract": "shotplan/v1.1", "shots": _with_moves()["shots"]}
+    contracts.validate(new, "plan", script=script)
+    new["shots"][0]["moves"] = [{"who": "nobody", "move": "walk"}]
+    with pytest.raises(contracts.ContractError, match="unknown cast 'nobody'"):
+        contracts.validate(new, "plan", script=script)
+
+
+def test_directed_with_the_list_returns_moves_from_it() -> None:
+    from director import check
+
+    rule = check.moves_rule(MOVES)
+    assert rule is not None
+    fake = Fake(_with_moves())
+    result = direct.direct(
+        _sample("script.v1.json"), "lively-comedy", fake, now=lambda: NOW, extra=(rule,)
+    )
+    assert result.ok and result.plan["contract"] == "shotplan/v1.1"
+    used = {m["move"] for s in result.plan["shots"] for m in s.get("moves", [])}
+    assert used and used <= set(MOVES)
+    assert "only these movements: walk, wave, head_shake" in fake.tasks[0]
+
+
+def test_a_movement_outside_the_list_goes_back_to_the_model() -> None:
+    from director import check
+
+    rule = check.moves_rule(["wave"])
+    assert rule is not None
+    fake = Fake(_with_moves(), _with_moves(), _with_moves())
+    result = direct.direct(
+        _sample("script.v1.json"), "lively-comedy", fake, now=lambda: NOW, extra=(rule,)
+    )
+    assert not result.ok and {f.rule for f in result.failures} == {"moves"}
+    assert "is not one of the project's movements" in fake.tasks[1]
+
+
+def test_without_moves_nothing_changes() -> None:
+    result = direct.direct(_sample("script.v1.json"), "lively-comedy", Fake(GOOD), now=lambda: NOW)
+    assert result.ok and result.plan["contract"] == "shotplan/v1"
+
+
+def test_cli_moves_on_direct_and_check(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    script = _write(tmp_path, "script.json", _sample("script.v1.json"))
+    out = tmp_path / "plan.json"
+    args = ["direct", str(script), "--out", str(out), "--moves", "walk,head_shake"]
+    assert main(args, asker=Fake(_with_moves())) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["contract"] == "shotplan/v1.1"
+    assert main(["check", str(out), "--script", str(script), "--moves", "walk,head_shake"]) == 0
+    capsys.readouterr()
+    assert main(["check", str(out), "--script", str(script), "--moves", "wave"]) == 1
+    assert "is not one of the project's movements" in capsys.readouterr().out

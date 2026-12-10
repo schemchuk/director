@@ -98,6 +98,8 @@ def test_check_passes_the_sample_and_fails_on_avoid() -> None:
             "check", {"plan": str(PLAN), "script": str(SCRIPT), "sounds": ["knock"]}
         )
         assert {f["rule"] for f in unheard["failures"]} == {"sounds"}
+        unmoved = await call("check", {"plan": str(PLAN), "script": str(SCRIPT), "moves": ["walk"]})
+        assert unmoved["ok"]  # the sample plan has no `moves`
 
     session(served(), steps)
 

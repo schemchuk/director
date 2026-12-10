@@ -23,6 +23,9 @@ software settings.
 - `sound`: what is heard besides the line, if it matters. When a rule lists the project's
   sounds, write one of those ids as is or leave `sound` out. `transition`: how the shot
   passes into the next one; the last shot has `end`.
+- `moves`: only when a rule lists the project's movements. Each entry is `who` (a cast id)
+  and `move` (one of the listed ids): what the hero does in the shot. Otherwise leave
+  `moves` out.
 
 ## How to direct
 
@@ -39,6 +42,9 @@ software settings.
   held long enough to read. Set it up before; close on a short reaction if time allows.
 - The first shot shows the hook beat and starts at 0 s.
 - Change size or angle on each cut so the cut is felt; never hold the reel in one frame.
+- A movement helps when it says something: a walk-in as the opening shot, a head shake as
+  a reaction, a wave to greet. Use it where the story wants it, not in every shot, and
+  never a movement the list lacks; if none fits, leave `moves` out.
 - Use the cast and the world as the script gives them. Invent no new characters, places
   or lines; a reaction shot needs no line.
 

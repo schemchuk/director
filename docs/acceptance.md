@@ -113,3 +113,10 @@ The old 002 plan now fails `line-fits` on the same six shots the issue names. Di
 with `--avoid` and the nine `--sounds`: both styles pass (comedy 7 shots, ad 8), and
 assembly's own `timing.build` over the consumer's assets takes both at 17.6 s (frame
 rounding, +0.017 s on five line shots), the old plan still refused.
+
+## T17: movements (2026-12-10)
+
+The sample script directed in `lively-comedy` with `--moves walk,wave,head_shake`: passes on
+the first answer, contract `shotplan/v1.1`, one `moves` entry (`b`, `head_shake`, a reaction
+shot), none outside the list. Without `--moves` the plan stays `shotplan/v1` and carries no
+`moves`; the sample plan and the old plans still pass.
