@@ -25,7 +25,9 @@ software settings.
   passes into the next one; the last shot has `end`.
 - `moves`: only when a rule lists the project's movements. Each entry is `who` (a cast id)
   and `move` (one of the listed ids): what the hero does in the shot. Otherwise leave
-  `moves` out.
+  `moves` out. A walk that goes somewhere also has `from` and `to`, two different place
+  words (`left`, `center`, `right`, `foreground`, `background`); a walk on the spot has
+  neither.
 
 ## How to direct
 
@@ -45,6 +47,10 @@ software settings.
 - A movement helps when it says something: a walk-in as the opening shot, a head shake as
   a reaction, a wave to greet. Use it where the story wants it, not in every shot, and
   never a movement the list lacks; if none fits, leave `moves` out.
+- A walk goes one way: sideways across the frame (`left` to `right` or back), or toward the
+  viewer (`background` to `foreground`), or away (`foreground` to `background`). The hero
+  leaves the way it came in only when the story turns back; the exit continues the
+  direction of the entry.
 - Use the cast and the world as the script gives them. Invent no new characters, places
   or lines; a reaction shot needs no line.
 

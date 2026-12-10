@@ -392,3 +392,57 @@ def test_cli_moves_on_direct_and_check(tmp_path: Path, capsys: pytest.CaptureFix
     capsys.readouterr()
     assert main(["check", str(out), "--script", str(script), "--moves", "wave"]) == 1
     assert "is not one of the project's movements" in capsys.readouterr().out
+
+
+# --- T19: a walk has a direction (`from`, `to`, shotplan/v1.2) ---
+
+
+def _walking(**where: str) -> dict[str, Any]:
+    plan = _with_moves()
+    plan["shots"][0]["moves"] = [{"who": "a", "move": "walk", **where}]
+    return plan
+
+
+def test_a_walk_with_a_direction_makes_a_v12_plan() -> None:
+    from director import check
+
+    rule = check.moves_rule(MOVES)
+    assert rule is not None
+    result = direct.direct(
+        _sample("script.v1.json"),
+        "lively-comedy",
+        Fake(_walking(**{"from": "left", "to": "right"})),
+        now=lambda: NOW,
+        extra=(rule,),
+    )
+    assert result.ok and result.plan["contract"] == "shotplan/v1.2"
+
+
+def test_a_walk_that_does_not_change_place_goes_back_to_the_model() -> None:
+    from director import check
+
+    rule = check.moves_rule(MOVES)
+    assert rule is not None
+    same = _walking(**{"from": "left", "to": "left"})
+    fake = Fake(same, same, same)
+    result = direct.direct(
+        _sample("script.v1.json"), "lively-comedy", fake, now=lambda: NOW, extra=(rule,)
+    )
+    assert not result.ok and "changes place" in fake.tasks[1]
+
+
+def test_from_and_to_come_together_and_are_place_words() -> None:
+    from director import check, contracts
+
+    script = _sample("script.v1.json")
+    base = {**_sample("shotplan.v1.json"), "contract": "shotplan/v1.2"}
+    off = {**base, "shots": _walking(**{"from": "left", "to": "off_screen"})["shots"]}
+    with pytest.raises(contracts.ContractError):
+        contracts.validate(off, "plan", script=script)
+    rule = check.moves_rule(MOVES)
+    assert rule is not None
+    for where in ({"from": "left"}, {"to": "right"}):
+        failures = check.run(base | _walking(**where), script, [rule])
+        assert any("come together" in f.why for f in failures)
+    ok = {**base, "shots": _walking(**{"from": "background", "to": "foreground"})["shots"]}
+    contracts.validate(ok, "plan", script=script)
