@@ -156,6 +156,7 @@ reads the same `stats/v1` files as the producer.
   whose `moves` all come from it; the generic samples stay valid; the old plans still pass.
 
 ### T18 — Craft note: walks and places
+- **Done** (2026-12-10, `feat/T18-walks-and-places`).
 - Approved (his "так" 2026-12-10). `knowledge/craft/walks-and-places.md` in `shotplan/v1` terms:
   hold a walk across the frame in one wide or full shot, cut on the arrival, give the
   entry its own beat; a time of day or a place named in the script `context` sets light and
