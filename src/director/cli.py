@@ -27,6 +27,7 @@ from director import (
 
 AVOID_HELP = "keep these out of the plan, e.g. angle:overhead,pov or move:crane,orbit (repeatable)"
 SOUNDS_HELP = "the project's sound ids; every plan sound is one of them, e.g. knock,plate-scrape"
+MOVES_HELP = "the project's movement ids; every plan movement is one of them, e.g. walk,head_shake"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -49,6 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--avoid", action="append", default=[], metavar="FIELD:VALUES", help=AVOID_HELP
     )
     run.add_argument("--sounds", action="append", default=[], metavar="IDS", help=SOUNDS_HELP)
+    run.add_argument("--moves", action="append", default=[], metavar="IDS", help=MOVES_HELP)
     make = commands.add_parser("direct", help="turn a script into a checked shot plan")
     make.add_argument("script", type=Path)
     make.add_argument("--style", help="the style to direct in; default: the script's style")
@@ -58,6 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--avoid", action="append", default=[], metavar="FIELD:VALUES", help=AVOID_HELP
     )
     make.add_argument("--sounds", action="append", default=[], metavar="IDS", help=SOUNDS_HELP)
+    make.add_argument("--moves", action="append", default=[], metavar="IDS", help=MOVES_HELP)
     styles = commands.add_parser("styles", help="list the styles of the catalogue")
     styles.add_argument("--json", action="store_true", help="print the catalogue as JSON")
     learned = commands.add_parser("lessons", help="apply, list or roll back lessons")
@@ -165,9 +168,10 @@ def _check(
     as_json: bool,
     avoid: Sequence[str],
     sounds: Sequence[str] = (),
+    moves: Sequence[str] = (),
 ) -> int:
     try:
-        verdict = api.check_files(plan_path, script_path, style_id, avoid, sounds)
+        verdict = api.check_files(plan_path, script_path, style_id, avoid, sounds, moves)
     except api.InputError as err:
         return _report(err)
     if as_json:
@@ -189,9 +193,10 @@ def _direct(
     asker: direct.Asker,
     avoid: Sequence[str] = (),
     sounds: Sequence[str] = (),
+    moves: Sequence[str] = (),
 ) -> int:
     try:
-        directed = api.direct_file(script_path, asker, style_id, major, avoid, out, sounds)
+        directed = api.direct_file(script_path, asker, style_id, major, avoid, out, sounds, moves)
     except api.InputError as err:
         return _report(err)
     except ClaudeError as err:
@@ -458,7 +463,9 @@ def main(
     if args.command == "validate":
         return _validate(args.kind, args.file, args.script)
     if args.command == "check":
-        return _check(args.plan, args.script, args.style, args.json, args.avoid, args.sounds)
+        return _check(
+            args.plan, args.script, args.style, args.json, args.avoid, args.sounds, args.moves
+        )
     if args.command == "direct":
         return _direct(
             args.script,
@@ -468,6 +475,7 @@ def main(
             asker or direct.claude(),
             args.avoid,
             args.sounds,
+            args.moves,
         )
     if args.command == "styles":
         return _styles(args.json)

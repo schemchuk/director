@@ -96,6 +96,19 @@
           "type": "array",
           "items": { "$ref": "#/$defs/id" }
         },
+        "moves": {
+          "description": "Movements the heroes make in this shot (since shotplan/v1.1): a cast id and a movement id the project has. Old readers skip it.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["who", "move"],
+            "properties": {
+              "who": { "description": "A cast id of the script.", "$ref": "#/$defs/id" },
+              "move": { "description": "A movement id of the project, e.g. walk or head_shake.", "$ref": "#/$defs/id" }
+            }
+          }
+        },
         "sound": { "type": "string", "maxLength": 300 },
         "transition": {
           "description": "How this shot passes into the next one.",

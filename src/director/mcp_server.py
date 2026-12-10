@@ -24,7 +24,9 @@ out. It renders nothing; the consumer's assembly turns the plan into video.
 the style, rewritten by the model up to three answers; it takes minutes. `check` judges a
 plan you already have. `avoid` keeps values out of the plan, e.g. "angle:overhead,pov" or
 "move:crane,orbit", when your engine cannot shoot them. `sounds` gives the project's sound ids:
-every sound in the plan is then one of them. Give file paths as absolute paths.
+every sound in the plan is then one of them. `moves` gives the project's movement ids
+(walk, head_shake, ...): a shot's `moves` are then only from them. Give file paths as
+absolute paths.
 """
 
 READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -62,6 +64,7 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
         style: str | None = None,
         avoid: list[str] | None = None,
         sounds: list[str] | None = None,
+        moves: list[str] | None = None,
     ) -> dict[str, Any]:
         """Judge a shot plan file against its script file by the direction rules.
 
@@ -69,10 +72,13 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
         avoid: values the plan must not use, each "field:v1,v2" (field angle, size, move,
           transition).
         sounds: the project's sound ids; a plan sound not among them fails.
+        moves: the project's movement ids; a shot movement not among them fails.
         Returns ok, style, the rule ids applied and the failures (rule, shot, why).
         """
         return _run(
-            lambda: api.check_files(_path(plan), _path(script), style, avoid or [], sounds or [])
+            lambda: api.check_files(
+                _path(plan), _path(script), style, avoid or [], sounds or [], moves or []
+            )
         )
 
     @server.tool(annotations=DIRECT)
@@ -83,6 +89,7 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
         avoid: list[str] | None = None,
         out: str | None = None,
         sounds: list[str] | None = None,
+        moves: list[str] | None = None,
     ) -> dict[str, Any]:
         """Turn a script file (`script/v1`) into a checked shot plan. Takes minutes.
 
@@ -91,13 +98,22 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
         out: also write the plan to this file.
         sounds: the project's sound ids, e.g. ["knock", "plate-scrape"]; every plan sound is
           one of them (assembly finds a file for each). Without it sound is free text.
+        moves: the project's movement ids, e.g. ["walk", "head_shake"]; a shot's `moves`
+          (who, move) are only from them. Without it the plan has no `moves`.
         Returns ok, tries, the plan and its failures (empty when ok); `warning` if the live
         clone could not pull and ran on the knowledge it had.
         """
         target = _path(out) if out else None
         directed = _run(
             lambda: api.direct_file(
-                _path(script), asker(), style, contract, avoid or [], target, sounds or []
+                _path(script),
+                asker(),
+                style,
+                contract,
+                avoid or [],
+                target,
+                sounds or [],
+                moves or [],
             )
         )
         result = directed.direction.as_dict()

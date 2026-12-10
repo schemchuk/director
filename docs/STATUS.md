@@ -2,8 +2,9 @@
 
 Handoff for the next session (updated 2026-12-05).
 
-- **Next step (2026-12-10, his "так"):** T17 (`--moves`, `shotplan/v1.1` `moves`; one task, one
-  window, branch `feat/T17-moves`), then T18. From the drawn-art track (assembly#31, hivewood#74).
+- **Next step (2026-12-10, his "так"):** T18 (craft note `walks-and-places`), one task, one
+  window, branch `feat/T18-walks-and-places`. From the drawn-art track (assembly#31,
+  hivewood#74). T17 is done (below).
 - **Gate:** 5, code. Tasks approved ("так" 2026-12-04, PR #4, checked against the
   producer's needs: T01-T06 first).
 - **Done:** T01 (PR #5, 2026-12-04): package, CLI `director --version`, ruff, mypy strict,
@@ -142,6 +143,13 @@ Handoff for the next session (updated 2026-12-05).
   (assembly's numbers, kept as rule params); line shots may pass the style's longest shot
   and are not held against `cut_rhythm`'s mean. New 002 plans in both styles pass assembly's
   timing at 17.6 s (`docs/acceptance.md`).
+- **T17 (PR #29, 2026-12-10, his "так"):** `--moves id,id` on `direct` and `check` (MCP
+  `moves`): `shotplan/v1.1` shot field `moves` = list of `{who, move}` (`who` a cast id, checked
+  against the script; `move` a project movement id). Rule `moves` (primitive `moves_from`)
+  per call like `sounds`, never a rule file; a plan with `moves` is stamped `shotplan/v1.1`,
+  one without stays `v1`. The prompt says when a movement helps (walk-in opening, head shake
+  reaction) and to leave `moves` out without a list. Examples in `examples/moves/`; live run
+  in `docs/acceptance.md`. The consumer passes its list in its build step (its task).
 - **Next step:** all tasks T01-T15 done. Assembly's T04/T11 take the plans (AC5, the last
   open AC). Then the producer's next needs (scope beyond short vertical: 16:9, long,
   narration) go back through the gates.

@@ -69,6 +69,8 @@ def build_plan(
     """The model's shots inside a whole plan. The length is where the last shot ends."""
     shots = answer["shots"]
     last = shots[-1]
+    if contract == "shotplan/v1" and any("moves" in shot for shot in shots):
+        contract = "shotplan/v1.1"  # `moves` came with the first minor; old readers skip it
     return {
         "contract": contract,
         "id": plan_id(script, style, now),
