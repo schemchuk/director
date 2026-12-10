@@ -8,7 +8,7 @@ Spec acceptance criteria are marked AC1..AC10. The schema `findings/v1` is alrea
 
 ## Order
 
-T01 -> T02 -> T03 -> T04 -> T05 -> T06 -> T07 -> T08 -> T09 -> T10 -> T11 -> T12 -> T13 -> T14 -> T15 (then T15b, T16 done; T17, T18 draft).
+T01 -> T02 -> T03 -> T04 -> T05 -> T06 -> T07 -> T08 -> T09 -> T10 -> T11 -> T12 -> T13 -> T14 -> T15 (then T15b, T16 done; T17, T18 approved 2026-12-10).
 H1 (bot token) is needed before T12. `assembly` starts its own interview after T07.
 Checked against the producer's needs (its `docs/03-tasks.md`, "What the producer needs",
 2026-12-04): T01-T06 first (plans for Hivewood reels), web learning (T10) after them; T11
@@ -141,7 +141,7 @@ reads the same `stats/v1` files as the producer.
   passes, every plan sound names one of its sounds.
 
 ### T17 — Movements the project has (from the drawn-art track, assembly#16, director#27)
-- Draft, waits for his "так". The consumer's heroes gain movements beyond the five poses
+- Approved (his "так" 2026-12-10). The consumer's heroes gain movements beyond the five poses
   (`walk`, `wave`, `sit`, `carry`, `look_around`, `hands_on_hips`, `head_shake`), and a hero
   may cross the frame in a shot. The director learns what the project can show the way it
   learned the project's sounds (T16): the project passes the list.
@@ -156,7 +156,7 @@ reads the same `stats/v1` files as the producer.
   whose `moves` all come from it; the generic samples stay valid; the old plans still pass.
 
 ### T18 — Craft note: walks and places
-- Draft, waits for his "так". `knowledge/craft/walks-and-places.md` in `shotplan/v1` terms:
+- Approved (his "так" 2026-12-10). `knowledge/craft/walks-and-places.md` in `shotplan/v1` terms:
   hold a walk across the frame in one wide or full shot, cut on the arrival, give the
   entry its own beat; a time of day or a place named in the script `context` sets light and
   mood, the shot sizes stay the same. Credits as the other notes; under 6000 chars.
