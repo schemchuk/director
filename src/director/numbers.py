@@ -30,7 +30,11 @@ from director import contracts
 
 MIN_REELS = 10
 HOOK_S = 3.0
-STATS = {"stats/v1": "stats.v1.json", "stats/v1.1": "stats.v1.1.json"}
+STATS = {
+    "stats/v1": "stats.v1.json",
+    "stats/v1.1": "stats.v1.1.json",
+    "stats/v1.2": "stats.v1.2.json",
+}
 DEFAULT_CONFIG = "~/VS_Code_projects/studio/team/producer/config/projects.toml"
 _TIME = r"[0-9]{8}T[0-9]{6}Z"
 
