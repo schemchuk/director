@@ -31,3 +31,9 @@ Videos made without a director's plan (Hivewood today) have only lines in their 
 timeline, so a finding may point at a `line_id` alone (by id, never its text). Changed in
 v1 itself, not as v2: no file had been written and no reader existed yet (his "так" in the
 producer's session 2026-12-03, before its T06).
+
+## Amendment 2026-12-11: a platform's video id
+`source.video_id` is an id the platform gave, and a YouTube video id may start with `-` or
+`_`; the shared `id` pattern refused it. A separate `platform_id` pattern (leading `-` and
+`_` allowed) now holds it; every other id keeps the stricter pattern. Loosening a pattern
+only, so still v1: old files stay valid.
