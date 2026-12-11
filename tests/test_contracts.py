@@ -30,6 +30,19 @@ def test_findings_sample_passes() -> None:
     assert str(contracts.validate(sample("findings"), "findings")) == "findings/v1"
 
 
+@pytest.mark.parametrize("video_id", ["-abc_DEF123", "_abc-DEF123"])
+def test_findings_video_id_may_start_with_dash_or_underscore(video_id: str) -> None:
+    doc = sample("findings")
+    doc["findings"][0]["source"]["video_id"] = video_id
+    contracts.validate(doc, "findings")
+
+
+def test_findings_other_ids_still_refuse_a_leading_dash() -> None:
+    doc = sample("findings")
+    doc["findings"][0]["source"]["episode_id"] = "-ep001"
+    assert problems(doc, "findings")
+
+
 def test_plan_passes_against_its_script() -> None:
     contracts.validate(sample("shotplan"), "plan", script=sample("script"))
 
