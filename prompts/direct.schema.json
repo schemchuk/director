@@ -170,6 +170,11 @@
               }
             }
           },
+          "place": {
+            "description": "Where the shot happens (since shotplan/v1.3): a place id of the project's catalogue. Old readers skip it.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+          },
           "sound": {
             "type": "string",
             "maxLength": 300

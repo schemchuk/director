@@ -25,8 +25,9 @@ the style, rewritten by the model up to three answers; it takes minutes. `check`
 plan you already have. `avoid` keeps values out of the plan, e.g. "angle:overhead,pov" or
 "move:crane,orbit", when your engine cannot shoot them. `sounds` gives the project's sound ids:
 every sound in the plan is then one of them. `moves` gives the project's movement ids
-(walk, head_shake, ...): a shot's `moves` are then only from them. Give file paths as
-absolute paths.
+(walk, head_shake, ...): a shot's `moves` are then only from them. `places` is the path of
+the project's places file (YAML list of `{id, about}`): every shot then gets a `place` from
+it, picked by the script. Give file paths as absolute paths.
 """
 
 READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -65,6 +66,7 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
         avoid: list[str] | None = None,
         sounds: list[str] | None = None,
         moves: list[str] | None = None,
+        places: str | None = None,
     ) -> dict[str, Any]:
         """Judge a shot plan file against its script file by the direction rules.
 
@@ -73,11 +75,19 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
           transition).
         sounds: the project's sound ids; a plan sound not among them fails.
         moves: the project's movement ids; a shot movement not among them fails.
+        places: the project's places file (YAML, `{id, about}` each); a shot without a
+          place or with one not in it fails.
         Returns ok, style, the rule ids applied and the failures (rule, shot, why).
         """
         return _run(
             lambda: api.check_files(
-                _path(plan), _path(script), style, avoid or [], sounds or [], moves or []
+                _path(plan),
+                _path(script),
+                style,
+                avoid or [],
+                sounds or [],
+                moves or [],
+                _path(places) if places else None,
             )
         )
 
@@ -90,6 +100,7 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
         out: str | None = None,
         sounds: list[str] | None = None,
         moves: list[str] | None = None,
+        places: str | None = None,
     ) -> dict[str, Any]:
         """Turn a script file (`script/v1`) into a checked shot plan. Takes minutes.
 
@@ -100,6 +111,8 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
           one of them (assembly finds a file for each). Without it sound is free text.
         moves: the project's movement ids, e.g. ["walk", "head_shake"]; a shot's `moves`
           (who, move) are only from them. Without it the plan has no `moves`.
+        places: the project's places file (YAML, `{id, about}` each); every shot gets a
+          `place` from it, picked by the script. Without it the plan has no `place`.
         Returns ok, tries, the plan and its failures (empty when ok); `warning` if the live
         clone could not pull and ran on the knowledge it had.
         """
@@ -114,6 +127,7 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
                 target,
                 sounds or [],
                 moves or [],
+                _path(places) if places else None,
             )
         )
         result = directed.direction.as_dict()

@@ -11,6 +11,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from director import check, contracts, direct, knowledge, lessons, live
 
 
@@ -34,17 +36,29 @@ def call_rules(
     avoid_text: Sequence[str],
     sounds_text: Sequence[str] = (),
     moves_text: Sequence[str] = (),
+    places_path: Path | None = None,
 ) -> tuple[check.Rule, ...]:
-    """The rules of this call only: `avoid`, `sounds` and `moves`, each when given."""
+    """The rules of this call only: `avoid`, `sounds`, `moves` and `places`, each when given."""
     try:
         rules = (
             check.avoid_rule(avoid_text),
             check.sounds_rule(sounds_text),
             check.moves_rule(moves_text),
+            check.places_rule(read_places(places_path)) if places_path else None,
         )
     except ValueError as err:
         raise InputError(f"director: {err}") from err
     return tuple(r for r in rules if r is not None)
+
+
+def read_places(path: Path) -> Any:
+    """The project's places file: YAML, a list of `{id, about}`."""
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+    except OSError as err:
+        raise InputError(f"director: places file {path}: {err.strerror or err}") from err
+    except yaml.YAMLError as err:
+        raise InputError(f"director: places file {path}: not YAML ({err})") from err
 
 
 def styles() -> list[dict[str, Any]]:
@@ -62,9 +76,10 @@ def check_files(
     avoid_text: Sequence[str] = (),
     sounds_text: Sequence[str] = (),
     moves_text: Sequence[str] = (),
+    places_path: Path | None = None,
 ) -> dict[str, Any]:
     """The verdict on a plan file: ok, style, rule ids, failures."""
-    extra = call_rules(avoid_text, sounds_text, moves_text)
+    extra = call_rules(avoid_text, sounds_text, moves_text, places_path)
     try:
         contracts.validate_file("plan", plan_path, script_path)
         plan = contracts.load(plan_path)
@@ -100,9 +115,10 @@ def direct_file(
     out: Path | None = None,
     sounds_text: Sequence[str] = (),
     moves_text: Sequence[str] = (),
+    places_path: Path | None = None,
 ) -> Directed:
     """Direct a script file; write the plan to `out` if given."""
-    extra = call_rules(avoid_text, sounds_text, moves_text)
+    extra = call_rules(avoid_text, sounds_text, moves_text, places_path)
     try:
         warning = live.before_direct()
     except live.LiveError as err:

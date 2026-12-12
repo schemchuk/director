@@ -82,10 +82,13 @@ class Round:
         }
 
 
+PER_CALL = ("avoid", "sounds_from", "moves_from", "places_from")
+
+
 def _primitives() -> str:
     lines = []
     for name, fn in sorted(check.PRIMITIVES.items()):
-        if name in ("avoid", "sounds_from", "moves_from"):  # per call only, never a rule file
+        if name in PER_CALL:  # per call only, never a rule file
             continue
         params = [
             f"{p.name}={p.default!r}"
