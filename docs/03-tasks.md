@@ -175,6 +175,22 @@ reads the same `stats/v1` files as the producer.
 - **Done when:** pass example with a direction, the fail cases, a plan with directions is
   `shotplan/v1.2`, old plans pass.
 
+### T20 — Places the project has: a place per shot (from the producer, factory ADR 013)
+- Approved (his "так" 2026-12-12 to the producer's plan for the beekeeper factory, its spec F8
+  and ADR 013: "режисер хай підбирає локацію згідно сценарію"). The factory's episodes no longer
+  name a location: the director picks one per shot from the project's catalogue, the way it
+  takes the project's sounds (T16) and movements (T17). Hivewood may use it later.
+- `shotplan/v1.3`: an optional `place` on a shot, a place id; old readers skip it (a new
+  minor, ADR 002).
+- `direct` and `check` take `--places <file>` (MCP `places`): a YAML list of `{id, about}`, the
+  `about` a one-line description the prompt carries, so the model picks by meaning (a winter
+  script goes to the wintering cellar). Primitive `places_from`: with the list, every shot has
+  a `place` from it; an unknown id or a missing place fails. The prompt: keep one place through
+  a beat unless the script moves; a change of place opens on a wide or full shot. Without
+  `--places` nothing changes.
+- **Done when:** pass and fail examples; a script directed with a list returns a plan whose
+  every shot has a listed place; the generic samples and old plans stay valid.
+
 ## His steps
 
 - **H1:** a new bot in BotFather (name "режисер"), token into `.env` (guide with a link at

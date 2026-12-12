@@ -2,8 +2,8 @@
 
 Handoff for the next session (updated 2026-12-10).
 
-- **Next step (2026-12-10):** none open here. T19 done (below); the consumer fills assembly's
-  `from`/`to` from it (hivewood T54).
+- **Next step (2026-12-12):** T20, a place per shot (`docs/03-tasks.md`), for the beekeeper
+  factory (its M7, ADR 013); assembly T21 reads the place. One task per window.
 - **Gate:** 5, code. Tasks approved ("так" 2026-12-04, PR #4, checked against the
   producer's needs: T01-T06 first).
 - **Done:** T01 (PR #5, 2026-12-04): package, CLI `director --version`, ruff, mypy strict,
