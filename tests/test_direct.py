@@ -446,3 +446,137 @@ def test_from_and_to_come_together_and_are_place_words() -> None:
         assert any("come together" in f.why for f in failures)
     ok = {**base, "shots": _walking(**{"from": "background", "to": "foreground"})["shots"]}
     contracts.validate(ok, "plan", script=script)
+
+
+# --- T20: places the project has (`--places`, shotplan/v1.3 `place`) ---
+
+PLACE_EXAMPLES = sorted(
+    (Path(__file__).resolve().parents[1] / "examples" / "places").glob("*/*.json")
+)
+PLACES = [
+    {"id": "kitchen", "about": "A small kitchen with a table by the window; morning light."},
+    {"id": "cellar", "about": "A cold cellar under the house, in winter."},
+]
+
+
+def _placed(*where: str) -> dict[str, Any]:
+    shots = json.loads(json.dumps(GOOD["shots"]))
+    for shot, place in zip(shots, where, strict=False):
+        shot["place"] = place
+    return {"shots": shots}
+
+
+def _places_file(tmp_path: Path, entries: Any = None) -> Path:
+    import yaml
+
+    path = tmp_path / "places.yaml"
+    path.write_text(yaml.safe_dump(PLACES if entries is None else entries), encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("path", PLACE_EXAMPLES, ids=lambda p: f"{p.parent.name}/{p.stem}")
+def test_places_examples_meet_their_verdict(path: Path) -> None:
+    from director import check, contracts
+
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    script = _sample("script.v1.json")
+    contracts.validate(doc["plan"], "plan", script=script)  # fails by rule, not schema
+    rule = check.places_rule(doc["places"])
+    assert rule is not None
+    failures = check.run(doc["plan"], script, [rule])
+    if path.parent.name == "pass":
+        assert not failures, [str(f) for f in failures]
+    else:
+        assert failures and {f.rule for f in failures} == {"places"}
+
+
+def test_places_examples_have_both_verdicts() -> None:
+    assert {p.parent.name for p in PLACE_EXAMPLES} == {"pass", "fail"}
+
+
+def test_places_rule_reads_the_list_and_refuses_a_bad_one() -> None:
+    from director import check
+
+    rule = check.places_rule(PLACES)
+    assert rule is not None and rule.params["ids"] == ["kitchen", "cellar"]
+    assert "`cellar`: A cold cellar under the house, in winter." in rule.reason
+    assert check.places_rule(None) is None and check.places_rule([]) is None
+    for bad, why in (
+        ({"kitchen": "x"}, "a list"),
+        ([{"id": "kitchen"}], "exactly `id` and `about`"),
+        ([{"id": "a kitchen", "about": "x"}], "not an id"),
+        ([{"id": "kitchen", "about": " "}], "empty"),
+        ([PLACES[0], PLACES[0]], "twice"),
+    ):
+        with pytest.raises(ValueError, match=why):
+            check.places_rule(bad)
+
+
+def test_directed_with_places_gives_every_shot_a_listed_place() -> None:
+    from director import check
+
+    rule = check.places_rule(PLACES)
+    assert rule is not None
+    every = ["kitchen"] * len(GOOD["shots"])
+    fake = Fake(_placed(*every))
+    result = direct.direct(
+        _sample("script.v1.json"), "lively-comedy", fake, now=lambda: NOW, extra=(rule,)
+    )
+    assert result.ok and result.plan["contract"] == "shotplan/v1.3"
+    assert all(s["place"] in {"kitchen", "cellar"} for s in result.plan["shots"])
+    assert "A cold cellar under the house, in winter." in fake.tasks[0]
+
+
+def test_a_missing_or_unknown_place_goes_back_to_the_model() -> None:
+    from director import check
+
+    rule = check.places_rule(PLACES)
+    assert rule is not None
+    bad = _placed("kitchen", "garden")  # s2 unknown, s3.. none
+    fake = Fake(bad, bad, bad)
+    result = direct.direct(
+        _sample("script.v1.json"), "lively-comedy", fake, now=lambda: NOW, extra=(rule,)
+    )
+    assert not result.ok and {f.rule for f in result.failures} == {"places"}
+    assert "'garden' is not one of the project's places" in fake.tasks[1]
+    assert "the shot has no `place`" in fake.tasks[1]
+
+
+def test_place_is_an_id_and_old_plans_stay_valid() -> None:
+    from director import contracts
+
+    script = _sample("script.v1.json")
+    old = _sample("shotplan.v1.json")
+    contracts.validate(old, "plan", script=script)
+    new = {**old, "contract": "shotplan/v1.3", "shots": _placed("kitchen", "cellar")["shots"]}
+    contracts.validate(new, "plan", script=script)
+    new["shots"][0]["place"] = "a kitchen"
+    with pytest.raises(contracts.ContractError):
+        contracts.validate(new, "plan", script=script)
+
+
+def test_the_contract_minor_follows_what_the_shots_hold() -> None:
+    shots = _placed("kitchen")["shots"]
+    assert direct.minor(GOOD["shots"]) == "v1"
+    assert direct.minor(_with_moves()["shots"]) == "v1.1"
+    assert direct.minor(_walking(**{"from": "left", "to": "right"})["shots"]) == "v1.2"
+    assert direct.minor(shots) == "v1.3"
+
+
+def test_cli_places_on_direct_and_check(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    script = _write(tmp_path, "script.json", _sample("script.v1.json"))
+    places = _places_file(tmp_path)
+    out = tmp_path / "plan.json"
+    every = ["kitchen"] * len(GOOD["shots"])
+    args = ["direct", str(script), "--out", str(out), "--places", str(places)]
+    assert main(args, asker=Fake(_placed(*every))) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["contract"] == "shotplan/v1.3"
+    assert main(["check", str(out), "--script", str(script), "--places", str(places)]) == 0
+    only_cellar = _places_file(tmp_path, [PLACES[1]])
+    capsys.readouterr()
+    assert main(["check", str(out), "--script", str(script), "--places", str(only_cellar)]) == 1
+    assert "is not one of the project's places" in capsys.readouterr().out
+    missing = tmp_path / "nope.yaml"
+    assert main(["check", str(out), "--script", str(script), "--places", str(missing)]) == 2
+    broken = _places_file(tmp_path, [{"id": "kitchen"}])
+    assert main(["check", str(out), "--script", str(script), "--places", str(broken)]) == 2

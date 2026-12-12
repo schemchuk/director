@@ -1,9 +1,9 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-10).
+Handoff for the next session (updated 2026-12-12).
 
-- **Next step (2026-12-12):** T20, a place per shot (`docs/03-tasks.md`), for the beekeeper
-  factory (its M7, ADR 013); assembly T21 reads the place. One task per window.
+- **Next step (2026-12-12):** none open here. T20 done (below); the beekeeper factory passes
+  its places file in its build step and assembly T21 reads `place` (their tasks).
 - **Gate:** 5, code. Tasks approved ("так" 2026-12-04, PR #4, checked against the
   producer's needs: T01-T06 first).
 - **Done:** T01 (PR #5, 2026-12-04): package, CLI `director --version`, ruff, mypy strict,
@@ -142,6 +142,14 @@ Handoff for the next session (updated 2026-12-10).
   (assembly's numbers, kept as rule params); line shots may pass the style's longest shot
   and are not held against `cut_rhythm`'s mean. New 002 plans in both styles pass assembly's
   timing at 17.6 s (`docs/acceptance.md`).
+- **T20 (2026-12-12, his "так" to the producer's plan, factory ADR 013):** `--places <file>`
+  on `direct` and `check` (MCP `places`, a path): YAML list of `{id, about}`; the abouts go
+  into the prompt, so the model picks by meaning. `shotplan/v1.3` shot field `place` (an id);
+  rule `places` (primitive `places_from`, per call only) fails a shot without a place or with
+  one off the list; a bad file is exit 2. The prompt: one place through a beat unless the
+  script moves, a change of place opens wide or full (guidance, not checked). A plan's minor
+  is now the lowest that holds its shots (`direct.minor`). Live: sample in the kitchen, a
+  winter variant in the cellar, both pass on the first answer (`docs/acceptance.md`).
 - **T19 (2026-12-10, his word: heroes walk forward and sideways, not like crabs):** a `moves`
   entry may carry `from` and `to`, place words of the frame (`left center right foreground
   background`, `shotplan/v1.2`); the `moves` rule fails a lone one or two equal; the prompt tells

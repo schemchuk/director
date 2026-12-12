@@ -40,6 +40,8 @@ projects, so a lesson learned on one reel improves every project at once.
   the assembly finds a file for each.
 - A project may pass the movements its heroes have (`walk`, `head_shake`, ...); a shot may
   then name who does which one (`moves`, `shotplan/v1.1`), only from that list.
+- A project may pass the places it has (a file, each place an id and one line about it);
+  then every shot has a `place` from that list, picked by the script (`shotplan/v1.3`).
 - The plan has room for an engine's cost estimate per shot and per reel, left empty while
   only free engines are used.
 

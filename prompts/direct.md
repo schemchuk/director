@@ -28,6 +28,9 @@ software settings.
   `moves` out. A walk that goes somewhere also has `from` and `to`, two different place
   words (`left`, `center`, `right`, `foreground`, `background`); a walk on the spot has
   neither.
+- `place`: only when a rule lists the project's places. Every shot then has one, a listed
+  id as is, picked by what each place is about and what the script says (its season, time
+  of day, where it happens). Otherwise leave `place` out.
 
 ## How to direct
 
@@ -51,8 +54,11 @@ software settings.
   viewer (`background` to `foreground`), or away (`foreground` to `background`). The hero
   leaves the way it came in only when the story turns back; the exit continues the
   direction of the entry.
+- With a list of places: keep one place through a beat unless the script moves its people;
+  a change of place opens on a `wide` or `full` shot, so the viewer sees where they are.
 - Use the cast and the world as the script gives them. Invent no new characters, places
-  or lines; a reaction shot needs no line.
+  or lines; a reaction shot needs no line. A place comes only from the list, when there is
+  one.
 
 ## When your last plan failed
 

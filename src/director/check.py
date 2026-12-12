@@ -422,6 +422,55 @@ def moves_rule(text: Iterable[str]) -> Rule | None:
     return Rule("moves", "moves_from", {"ids": ids}, reason)
 
 
+@primitive
+def places_from(plan: Doc, script: Doc, *, ids: list[str] | None = None) -> list[Problem]:
+    """Every shot has a `place`, one of the project's places (`ids`)."""
+    known = set(ids or [])
+    problems = []
+    for shot in plan["shots"]:
+        place = shot.get("place")
+        if place is None:
+            problems.append(Problem(shot["id"], "the shot has no `place`"))
+        elif place not in known:
+            why = f"place {place!r} is not one of the project's places"
+            problems.append(Problem(shot["id"], why))
+    return problems
+
+
+PLACE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
+
+
+def places_rule(entries: Any) -> Rule | None:
+    """The rule of `--places <file>`: the file's list of `{id, about}`; None when empty.
+    A bad list raises ValueError."""
+    if entries is None:
+        return None
+    if not isinstance(entries, list):
+        raise ValueError("places: a list of {id, about} is expected")
+    ids: list[str] = []
+    lines: list[str] = []
+    for n, entry in enumerate(entries, 1):
+        if not isinstance(entry, dict) or set(entry) != {"id", "about"}:
+            raise ValueError(f"places: entry {n} must have exactly `id` and `about`")
+        pid, about = entry["id"], entry["about"]
+        if not isinstance(pid, str) or not PLACE_ID.match(pid):
+            raise ValueError(f"places: entry {n}: {pid!r} is not an id")
+        if not isinstance(about, str) or not about.strip():
+            raise ValueError(f"places: {pid}: `about` is empty")
+        if pid in ids:
+            raise ValueError(f"places: {pid} is listed twice")
+        ids.append(pid)
+        lines.append(f"  - `{pid}`: {' '.join(about.split())}")
+    if not ids:
+        return None
+    reason = (
+        "The project has only these places; every shot has a `place`, one of these ids, "
+        "written as is, picked by what the script says (season, time, where it happens):\n"
+        + "\n".join(lines)
+    )
+    return Rule("places", "places_from", {"ids": ids}, reason)
+
+
 def run(plan: Doc, script: Doc, rules: Iterable[Rule]) -> list[Failure]:
     """Check a valid plan against its valid script. No failures means pass."""
     failures = []

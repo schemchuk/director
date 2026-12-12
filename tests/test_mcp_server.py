@@ -100,6 +100,12 @@ def test_check_passes_the_sample_and_fails_on_avoid() -> None:
         assert {f["rule"] for f in unheard["failures"]} == {"sounds"}
         unmoved = await call("check", {"plan": str(PLAN), "script": str(SCRIPT), "moves": ["walk"]})
         assert unmoved["ok"]  # the sample plan has no `moves`
+        places = Path(os.environ.get("TMPDIR", "/tmp")) / "director-test-places.yaml"
+        places.write_text("- id: kitchen\n  about: A small kitchen.\n", encoding="utf-8")
+        unplaced = await call(
+            "check", {"plan": str(PLAN), "script": str(SCRIPT), "places": str(places)}
+        )
+        assert {f["rule"] for f in unplaced["failures"]} == {"places"}  # no shot has a place
 
     session(served(), steps)
 

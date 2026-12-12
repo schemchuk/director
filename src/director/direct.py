@@ -63,16 +63,26 @@ def plan_id(script: Doc, style: str, now: datetime) -> str:
     return f"plan-{script['id']}-{style}-{now.strftime('%Y%m%dT%H%M%SZ')}"
 
 
+def minor(shots: list[Doc]) -> str:
+    """The lowest v1 minor that holds these shots; old readers skip what came later."""
+    if any("place" in shot for shot in shots):
+        return "v1.3"  # a shot's `place` came with the third minor
+    moves = [m for shot in shots for m in shot.get("moves", [])]
+    if any("from" in m for m in moves):
+        return "v1.2"  # a walk's `from` and `to` came with the second
+    if any("moves" in shot for shot in shots):
+        return "v1.1"  # `moves` came with the first
+    return "v1"
+
+
 def build_plan(
     answer: dict[str, Any], script: Doc, style: str, contract: str, now: datetime
 ) -> Doc:
     """The model's shots inside a whole plan. The length is where the last shot ends."""
     shots = answer["shots"]
     last = shots[-1]
-    if contract == "shotplan/v1" and any("moves" in shot for shot in shots):
-        contract = "shotplan/v1.1"  # `moves` came with the first minor; old readers skip it
-        if any("from" in m for shot in shots for m in shot.get("moves", [])):
-            contract = "shotplan/v1.2"  # a walk's `from` and `to` came with the second
+    if contract == "shotplan/v1":
+        contract = f"shotplan/{minor(shots)}"
     return {
         "contract": contract,
         "id": plan_id(script, style, now),

@@ -111,6 +111,7 @@
             }
           }
         },
+        "place": { "description": "Where the shot happens (since shotplan/v1.3): a place id of the project's catalogue. Old readers skip it.", "$ref": "#/$defs/id" },
         "sound": { "type": "string", "maxLength": 300 },
         "transition": {
           "description": "How this shot passes into the next one.",

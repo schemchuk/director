@@ -120,3 +120,13 @@ The sample script directed in `lively-comedy` with `--moves walk,wave,head_shake
 the first answer, contract `shotplan/v1.1`, one `moves` entry (`b`, `head_shake`, a reaction
 shot), none outside the list. Without `--moves` the plan stays `shotplan/v1` and carries no
 `moves`; the sample plan and the old plans still pass.
+
+## T20: places (2026-12-12)
+
+A places file of four generic places (`kitchen`, `hallway`, `balcony`, `cellar` "used in
+winter"). The sample script directed in `lively-comedy` with `--places`: passes on the first
+answer, contract `shotplan/v1.3`, all six shots in `kitchen` (the script's context names a
+kitchen). The same script with its context changed to "deep winter, down under the house with
+the jars" and no place named: passes on the first answer, all six shots in `cellar`. Without
+`--places` the plan carries no `place` and keeps its old minor; the sample plan and the old
+plans still pass.
