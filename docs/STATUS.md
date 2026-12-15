@@ -2,9 +2,13 @@
 
 Handoff for the next session (updated 2026-12-15).
 
-- **Next step (2026-12-15):** T23 (a note that could be a check becomes one). Open from T21: a live weekday run that keeps nothing and sends nothing (both
-  live runs on 2026-12-15 kept a lesson); watch the 09:15 runs in `journalctl --user -u
-  director-learn`.
+- **Next step (2026-12-15):** T21-T23 done; nothing open here from the producer's list.
+  Still to see live: a weekday 09:15 run that keeps nothing and sends nothing (both T21 runs
+  kept a lesson); a web round that keeps a rule or names the plans it would break (the T23
+  live round weighed a rule, kept a note and asked for `payoff-near-end`; no real plans with
+  scripts are stored yet, so the gate had nothing to run on). Real plans come once Hivewood's
+  daily `direct` runs on the new code and open MCP sessions restart `director mcp`. The
+  producer reads `knowledge/wanted-checks.yaml` (5 needs) and writes primitive tasks here.
 - **Gate:** 5, code. Tasks approved ("так" 2026-12-04, PR #4, checked against the
   producer's needs: T01-T06 first).
 - **Done:** T01 (PR #5, 2026-12-04): package, CLI `director --version`, ruff, mypy strict,
@@ -143,6 +147,13 @@ Handoff for the next session (updated 2026-12-15).
   (assembly's numbers, kept as rule params); line shots may pass the style's longest shot
   and are not held against `cut_rhythm`'s mean. New 002 plans in both styles pass assembly's
   timing at 17.6 s (`docs/acceptance.md`).
+- **T23 (PR #39, 2026-12-15):** the web prompt asks for a rule or style tune when a
+  primitive can check the idea; such a lesson is run on the week's real plans (`work.stored`,
+  T22 copies; scripts now kept too) and dropped when it fails more than 1, the plan ids in
+  the reason. Needs for a new primitive: `knowledge/wanted-checks.yaml` (`director.wanted`,
+  added once, counted on a repeat, committed `chore(knowledge)`), named in the report and on
+  Mondays. Seeded with `product-early`, `closing-hold`, `name-with-picture`,
+  `loop-first-last-alike`; the live round added `payoff-near-end`.
 - **T22 (PR #38, 2026-12-15):** every `direct` (CLI and MCP, via `api.direct_file`) logs a
   line to `~/.local/state/director/work.jsonl` and keeps its plan in `plans/` (30 days).
   `director learn work [--summary]` (first in the daily run, job `learn-work`, no tools): a
