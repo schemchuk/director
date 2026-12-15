@@ -1,0 +1,9 @@
+# T24, from wanted check `loop-first-last-alike` (knowledge/craft/loop-ending.md).
+# Opt-in: holds only in a style that names it under its `rules`.
+primitive: loop_match
+opt_in: true
+reason: >-
+  A reel that loops must not jump at the seam. Mark a loop by giving the last shot the
+  transition match_cut (into the first shot, on the replay); then the last shot has the same
+  size and the same frame (who is in it and where) as the first. A reel that does not loop
+  ends on transition end.

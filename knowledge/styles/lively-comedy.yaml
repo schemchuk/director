@@ -25,3 +25,9 @@ rules:
     reason: >-
       The comedy is in the rhythm: quick cuts on average, and the size changes often
       enough that each cut is felt.
+  # Opt-in base rules switched on (T24): each kept because at most 1 of the last 7 days'
+  # real plans failed it (0 of 1 on 2026-12-15).
+  loop-match:
+    params: {}
+  payoff-near-end:
+    params: {}

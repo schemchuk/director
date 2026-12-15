@@ -16,14 +16,3 @@
   source: https://support.google.com/google-ads/answer/14783551
   first_asked: 2026-12-05
   times: 1
-- id: loop-first-last-alike
-  checks: in a reel that loops, the last shot's size and frame match the first shot's
-  source: https://vidiq.com/blog/post/double-youtube-watch-time-looping-shorts
-  first_asked: 2026-12-14
-  times: 1
-- id: payoff-near-end
-  checks: the shot that shows the silent payoff is among the last N shots of the plan,
-    so nothing but its reaction and the end follows the biggest laugh
-  source: https://cinemontage.org/?p=58217
-  first_asked: 2026-12-15
-  times: 1

@@ -105,7 +105,7 @@ def cli(*args: str) -> list[str]:
 
 def test_cli_check_passes_the_sample(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["check", *cli()]) == 0
-    assert capsys.readouterr().out.endswith(": pass (lively-comedy, 8 rules)\n")
+    assert capsys.readouterr().out.endswith(": pass (lively-comedy, 10 rules)\n")
 
 
 def test_cli_check_fails_with_reasons(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -182,3 +182,82 @@ def test_cut_rhythm_leaves_speech_out_of_the_mean() -> None:
     assert not check.cut_rhythm(plan, _LINES, mean_max_s=1.6)  # (1.6 + 1.2) / 2
     plan["shots"][0]["length_s"] = 3.0  # held 0.65 s past its line: that counts
     assert check.cut_rhythm(plan, _LINES, mean_max_s=1.6)
+
+
+def _framed(size: str, *frame: tuple[str, str], transition: str = "cut") -> dict[str, Any]:
+    return {
+        "size": size,
+        "frame": [{"who": w, "where": p} for w, p in frame],
+        "transition": transition,
+    }
+
+
+def _loop(*shots: dict[str, Any]) -> dict[str, Any]:
+    return {"shots": [{"id": f"s{i}", **s} for i, s in enumerate(shots, 1)]}
+
+
+def test_loop_match_passes_a_last_shot_like_the_first() -> None:
+    plan = _loop(
+        _framed("close", ("a", "left"), ("b", "right")),
+        _framed("wide", ("a", "center")),
+        _framed("close", ("b", "right"), ("a", "left"), transition="match_cut"),
+    )
+    assert check.loop_match(plan, {}) == []
+
+
+def test_loop_match_finds_a_size_and_a_frame_that_jump() -> None:
+    plan = _loop(
+        _framed("close", ("a", "left")),
+        _framed("medium", ("a", "right"), transition="match_cut"),
+    )
+    problems = check.loop_match(plan, {})
+    assert [p.shot for p in problems] == ["s2", "s2"]
+    assert "medium and the first close" in problems[0].why
+    assert "frames a right and the first a left" in problems[1].why
+
+
+def test_loop_match_leaves_a_reel_that_does_not_loop() -> None:
+    plan = _loop(_framed("close", ("a", "left")), _framed("wide", transition="end"))
+    assert check.loop_match(plan, {}) == []
+
+
+_PAYOFF = {"beats": [{"events": [{"kind": "action", "id": "a1", "payoff": True}]}]}
+
+
+def _payoff_at(at: int, count: int) -> dict[str, Any]:
+    return {
+        "shots": [
+            {"id": f"s{i}", "action_ids": ["a1"] if i == at else []} for i in range(1, count + 1)
+        ]
+    }
+
+
+def test_payoff_near_end_passes_a_payoff_last() -> None:
+    assert check.payoff_near_end(_payoff_at(4, 4), _PAYOFF) == []
+
+
+def test_payoff_near_end_passes_a_payoff_with_only_its_reaction_after() -> None:
+    assert check.payoff_near_end(_payoff_at(3, 4), _PAYOFF) == []
+
+
+def test_payoff_near_end_fails_a_payoff_with_two_shots_after() -> None:
+    [problem] = check.payoff_near_end(_payoff_at(2, 4), _PAYOFF)
+    assert problem.shot == "s2" and "followed by 2 shots (s3, s4)" in problem.why
+    assert check.payoff_near_end(_payoff_at(2, 4), _PAYOFF, last=3) == []
+
+
+def test_payoff_near_end_leaves_a_payoff_shown_nowhere() -> None:
+    assert check.payoff_near_end(_payoff_at(0, 3), _PAYOFF) == []
+
+
+def test_an_opt_in_rule_holds_only_in_a_style_that_names_it(tmp_path: Path) -> None:
+    rule = knowledge.load_rule(
+        write_rule(tmp_path, "primitive: payoff_near_end\nopt_in: true\nreason: x\n")
+    )
+    assert rule.opt_in and rule.tuned({"last": 3}).opt_in
+    comedy = {r.id for r in knowledge.style("lively-comedy").ruleset(RULES)}
+    ad = {r.id for r in knowledge.style("action-ad").ruleset(RULES)}
+    assert {"loop-match", "payoff-near-end"} <= comedy
+    assert not {"loop-match", "payoff-near-end"} & ad
+    with pytest.raises(knowledge.KnowledgeError, match="opt_in must be true or false"):
+        knowledge.load_rule(write_rule(tmp_path, "primitive: min_shots\nopt_in: 1\nreason: x\n"))
