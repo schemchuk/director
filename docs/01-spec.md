@@ -140,7 +140,8 @@ projects, so a lesson learned on one reel improves every project at once.
 - Publishing and collecting platform numbers: `postpilot` and the consumers.
 - Writing the script or the lines: the consumer does that (with the brain's words).
 - An approval step or a storyboard for a human (only proposals that cost money wait for him).
-- Horizontal or longer video for now (the plan must not rule them out).
+- Horizontal video for now (the plan must not rule it out). *Longer video: in scope since
+  2026-12-15* (his "так" to Hivewood's weekly episode, T27): a vertical story of 4-6 minutes.
 - Paid engines and cost tracking for now (the plan leaves room for them).
 
 ## Constraints
