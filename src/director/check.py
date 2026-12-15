@@ -46,10 +46,12 @@ class Rule:
     primitive: str
     params: dict[str, Any]
     reason: str
+    opt_in: bool = False  # holds only in a style that names it under its `rules` (T24)
 
     def tuned(self, params: dict[str, Any]) -> "Rule":
-        """The same rule with some parameters set otherwise (a style's tuning)."""
-        return Rule(self.id, self.primitive, {**self.params, **params}, self.reason)
+        """The same rule with some parameters set otherwise (a style's tuning); a rule a
+        style tunes holds in it, an opt-in one too."""
+        return Rule(self.id, self.primitive, {**self.params, **params}, self.reason, self.opt_in)
 
 
 Primitive = Callable[..., list[Problem]]
@@ -298,6 +300,66 @@ def cut_rhythm(
                 )
             run_start = i
     return problems
+
+
+def _framing(shot: Doc) -> list[tuple[str, str]]:
+    return sorted((f["who"], f["where"]) for f in shot["frame"])
+
+
+def _who(shot: Doc) -> str:
+    return _ids(f"{who} {where}" for who, where in _framing(shot)) or "nobody"
+
+
+@primitive
+def loop_match(plan: Doc, script: Doc) -> list[Problem]:
+    """A reel that loops ends where it begins: in a plan whose last shot passes by a
+    `match_cut` (into the first one, on the replay), the last shot's `size` and `frame` (who
+    is in it and where) equal the first shot's. A plan that does not loop is not judged."""
+    shots = plan["shots"]
+    first, last = shots[0], shots[-1]
+    if len(shots) < 2 or last.get("transition") != "match_cut":
+        return []
+    problems = []
+    if last["size"] != first["size"]:
+        problems.append(
+            Problem(
+                last["id"],
+                f"the reel loops, but the last shot is {last['size']} and the first "
+                f"{first['size']}; end on the size it begins with",
+            )
+        )
+    if _framing(last) != _framing(first):
+        problems.append(
+            Problem(
+                last["id"],
+                f"the reel loops, but the last shot frames {_who(last)} and the first "
+                f"{_who(first)}; frame them as the first shot does",
+            )
+        )
+    return problems
+
+
+@primitive
+def payoff_near_end(plan: Doc, script: Doc, *, last: int = 2) -> list[Problem]:
+    """The biggest laugh ends the reel: the last shot that shows a silent payoff of the
+    script is among the plan's last `last` shots, so only its reaction follows. A payoff
+    shown in no shot is left to `payoff_has_shot`."""
+    payoffs = {a["id"] for a in _events(script, "action") if a.get("payoff", False)}
+    shots = plan["shots"]
+    showing = [n for n, s in enumerate(shots) if payoffs & set(s.get("action_ids", []))]
+    if not showing:
+        return []
+    at = showing[-1]
+    after = len(shots) - 1 - at
+    if after < last:
+        return []
+    return [
+        Problem(
+            shots[at]["id"],
+            f"the payoff is followed by {after} shots ({_ids(s['id'] for s in shots[at + 1 :])}); "
+            f"after it only {last - 1} reaction shot(s) and the end",
+        )
+    ]
 
 
 AVOIDABLE = ("size", "angle", "move", "transition")

@@ -42,7 +42,7 @@ find|add|list`, vendored into [plugin/skills/vendor/](plugin/skills/vendor/), re
 [skills.lock.yaml](skills.lock.yaml)). Schemas
 and generic samples are in [schema/](schema/); rules in [knowledge/rules/](knowledge/rules/) and
 styles in [knowledge/styles/](knowledge/styles/), each with pass and fail examples in
-[examples/](examples/); direction craft for the model in [knowledge/craft/](knowledge/craft/). A plan is checked by the base rules plus those of its style. See [docs/STATUS.md](docs/STATUS.md).
+[examples/](examples/); direction craft for the model in [knowledge/craft/](knowledge/craft/). A plan is checked by the base rules plus those of its style; a base rule marked `opt_in` holds only in a style that names it (T24). See [docs/STATUS.md](docs/STATUS.md).
 
 ## Develop
 

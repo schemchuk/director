@@ -1,0 +1,10 @@
+# T24, from wanted check `payoff-near-end` (cutting around the punchline).
+# Opt-in: holds only in a style that names it under its `rules`.
+primitive: payoff_near_end
+opt_in: true
+params:
+  last: 2
+reason: >-
+  The biggest laugh ends the reel. The shot that shows the silent payoff is the last shot
+  or the one before it: after it come at most one short reaction shot and the end, never
+  more story.

@@ -5,11 +5,13 @@ A rule is `knowledge/rules/<id>.yaml`:
     primitive: min_shots      # a function of `director.check`
     params: {count: 3}        # its keyword parameters; left out, the defaults hold
     reason: why the rule exists
+    opt_in: true              # optional: holds only in a style that names it (T24)
 
 A style is `knowledge/styles/<id>.yaml` (spec F3): its direction choices in words and
 lists for the model (`name`, `summary`, `pace`, `sizes`, `moves`, `transitions`, `payoff`),
 and under `rules` what the check adds for it: a base rule id with only `params` tunes that
-rule; any other id is a rule of the style (primitive, params, reason), named `<style>/<id>`.
+rule (and switches on an `opt_in` one, `params: {}` when nothing is tuned); any other id is a
+rule of the style (primitive, params, reason), named `<style>/<id>`.
 
 Examples are `examples/rules/<id>/` and `examples/styles/<id>/`, each with `{pass,fail}/*.json`
 holding `{"plan": ..., "script": ...}`; with no `script`, the generic sample script is used.
@@ -31,7 +33,7 @@ from director.check import PRIMITIVES, Doc, Rule
 from director.contracts import Contract, schema
 from director.resources import data_dir, repo_dir
 
-_FIELDS = {"primitive", "params", "reason"}
+_FIELDS = {"primitive", "params", "reason", "opt_in"}
 _STYLE_TEXT = ("name", "summary", "pace", "payoff")
 _STYLE_LISTS = {"sizes": "size", "moves": "move", "transitions": "transition"}
 
@@ -90,7 +92,10 @@ def _rule(source: str, rule_id: str, doc: Any) -> Rule:
     reason = doc.get("reason")
     if not isinstance(reason, str) or not reason.strip():
         raise KnowledgeError(f"{source}: a rule needs a `reason`")
-    return Rule(rule_id, name, _params(source, name, doc.get("params")), reason.strip())
+    opt_in = doc.get("opt_in", False)
+    if not isinstance(opt_in, bool):
+        raise KnowledgeError(f"{source}: opt_in must be true or false")
+    return Rule(rule_id, name, _params(source, name, doc.get("params")), reason.strip(), opt_in)
 
 
 def rules(folder: Path | None = None) -> list[Rule]:
@@ -115,8 +120,10 @@ class Style:
     rules: list[Rule]
 
     def ruleset(self, base: list[Rule]) -> list[Rule]:
-        """The base rules with this style's tuning, then the style's own rules."""
-        return [r.tuned(self.tuning.get(r.id, {})) for r in base] + self.rules
+        """The base rules with this style's tuning (an `opt_in` one only when the style names
+        it), then the style's own rules."""
+        held = [r for r in base if not r.opt_in or r.id in self.tuning]
+        return [r.tuned(self.tuning.get(r.id, {})) for r in held] + self.rules
 
 
 def _shot_enum(field: str) -> list[str]:

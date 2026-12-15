@@ -292,7 +292,7 @@ def _verdicts(root: Path, plans: Stored) -> dict[str, set[str]]:
     out = {}
     for plan_id, plan, script in plans:
         style = styles.get(str(plan.get("style")))
-        rules = style.ruleset(base) if style else base
+        rules = style.ruleset(base) if style else [r for r in base if not r.opt_in]
         out[plan_id] = {f.rule for f in check.run(plan, script, rules)}
     return out
 
