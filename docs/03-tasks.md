@@ -9,6 +9,8 @@ Spec acceptance criteria are marked AC1..AC10. The schema `findings/v1` is alrea
 ## Order
 
 T01 -> T02 -> T03 -> T04 -> T05 -> T06 -> T07 -> T08 -> T09 -> T10 -> T11 -> T12 -> T13 -> T14 -> T15 (then T15b, T16 done; T17, T18 approved 2026-12-10).
+T21 -> T22 -> T23: daily learning (his word 2026-12-15, from the producer); T21 needs
+Hivewood T65 and producer T36 for its numbers, not for its web round.
 H1 (bot token) is needed before T12. `assembly` starts its own interview after T07.
 Checked against the producer's needs (its `docs/03-tasks.md`, "What the producer needs",
 2026-12-04): T01-T06 first (plans for Hivewood reels), web learning (T10) after them; T11
@@ -190,6 +192,59 @@ reads the same `stats/v1` files as the producer.
   `--places` nothing changes.
 - **Done when:** pass and fail examples; a script directed with a list returns a plan whose
   every shot has a listed place; the generic samples and old plans stay valid.
+
+### T21 — Learn every day (his word 2026-12-15, from the producer)
+- **Why:** "режисер почуває себе як у тещі на іменинах: робить вигляд роботи, нічого не
+  вчиться ... наріж йому щоденних задач". The producer checked (2026-12-15): learning runs on
+  Mondays only; in three weeks 6 lessons, all craft notes, 0 rules, 0 style changes; the
+  numbers round never asked the model ("17 reels read, 0 made from a plan"). Two causes are
+  outside: Hivewood writes `plan_id: null` though every reel since 013 has a plan (Hivewood
+  T65), and the producer's findings come at 09:30, half an hour after the director learned
+  (producer T36: findings daily 08:30).
+- **Change:** `director-learn.timer` runs daily at 09:15 (`Persistent=true`). Numbers round
+  every day; the summary carries one progress line per style ("lively-comedy: 4 of 10 reels
+  with a plan and a curve"), so a wait shows instead of a bare zero. Web round every day, at
+  most 2 lessons; its input gets the topics of the last 7 days' lessons and the prompt says
+  not to repeat one. He hears of it on Mondays (the week: kept, dropped, rolled back, the
+  progress lines) and on other days only when a lesson was kept or rolled back, one short
+  message.
+- **Done when:** the timer is daily; a weekday live run with nothing kept sends nothing; the
+  summary shows the progress line.
+- **Tests:** progress line from fixture stats; the past-topics input; when he hears of it
+  (Monday, a kept lesson, a quiet day).
+
+### T22 — Learn from its own work every day
+- **Why:** the director makes a plan for Hivewood every day and for the factory's releases,
+  and forgets each one: which rules failed, how many answers it took. That is a daily source
+  that needs no YouTube numbers.
+- **Change:** every `direct` (CLI and MCP) appends one line to
+  `~/.local/state/director/work.jsonl`: time, plan id, script id, style, the consumer's folder,
+  answers used, the rules failed on each answer, flags (`avoid`, `moves`, `places`, `sounds`),
+  passed or not; the final plan is copied to `~/.local/state/director/plans/` (30 days kept).
+  New round `director learn work` (first in the daily run): the last 7 days' lines; a rule that
+  failed the first answer in at least 3 plans is a candidate lesson (a craft note or a style
+  tune that teaches the prompt to meet it), source `work:<plan_id>`, through `lessons.apply`.
+  The daily summary has the first-answer pass rate per style, yesterday and the 7 days, kept in
+  `.git/director/work.json`; a lesson's report shows the rate before it and 7 days after.
+- **Done when:** a live `direct` writes its line; a live round reads the week's work.
+- **Tests:** log line from a fake run (pass on the first answer, pass on the third, fail);
+  the 3-of-7 threshold; source `work:` accepted, an unknown plan id refused.
+
+### T23 — A note that could be a check becomes one, or a request for one
+- **Why:** three weeks of lessons only ever made prose. The web round said twice that a lesson
+  needs a check no primitive has (`product_early`; first and last shot alike in a loop) and the
+  need stayed in a report nobody reads.
+- **Change:** the web round's prompt asks first whether a lesson fits an existing primitive;
+  if so it writes a rule or a style tune with its pass and fail example, not a note. A rule is
+  kept only when at most 1 of the last 7 days' real plans (T22's copies) fails it, so a new
+  rule tightens without sending the consumers' daily builds into extra rewrites (Claude's
+  limit, Hivewood 2026-12-12). A need for a new primitive goes to
+  `knowledge/wanted-checks.yaml` (id, what it checks, source, first asked, times asked); the
+  Monday message names the new ones; the producer reads the file and writes the task here.
+- **Done when:** the file holds the two needs already named; a live round keeps a rule or says
+  which plan it would break.
+- **Tests:** a rule failing 2 of 7 stored plans is dropped with their ids; a wanted check is
+  added once and counted on a repeat; the file's format is checked.
 
 ## His steps
 
