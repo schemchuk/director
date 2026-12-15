@@ -251,3 +251,33 @@ reads the same `stats/v1` files as the producer.
 - **H1:** a new bot in BotFather (name "режисер"), token into `.env` (guide with a link at
   T12).
 - **H2:** OK in chat to merge T01 (it adds `.github/workflows/`).
+
+### T24 — Two checks the comedy reels asked for: the loop and the payoff at the end (from the producer, 2026-12-15)
+- **Why:** `knowledge/wanted-checks.yaml` (T23) holds two needs of the comedy style that no
+  primitive meets, read by the producer's weekly block "Режисер" (producer T36):
+  `loop-first-last-alike` (asked 2026-12-14) and `payoff-near-end` (2026-12-15). Hivewood and
+  the factory both make looping comedy reels daily, so a lesson about either stays prose.
+- **Change:** two primitives in `director.check`: `loop_match` (in a plan marked to loop, the
+  last shot's `size` and framing equal the first shot's) and `payoff_near_end` (the shot that
+  shows the silent payoff is among the last `n` shots; only its reaction and the end follow).
+  One rule each in `knowledge/rules/` with a pass and a fail example, switched on for
+  `lively-comedy` only if at most 1 of the last 7 days' real plans fails it (T23's guard);
+  otherwise the rule file stays off and the report names the plans. The two entries leave
+  `wanted-checks.yaml` when their rule is kept.
+- **Done when:** both primitives tested; the live round on the week's stored plans says how many
+  fail each; the producer's next weekly block no longer lists them as new.
+- **Tests:** `tests/test_check.py`: loop match and mismatch, payoff last, payoff followed by
+  only a reaction, payoff with two shots after it; the wanted file loses the two ids.
+
+### T25 — Three checks for a reel that shows a product (from the producer, 2026-12-15)
+- **Why:** the first web round (2026-12-05, Google Ads' guide to video ads) asked for
+  `product-early`, `closing-hold` and `name-with-picture`; they wait in
+  `knowledge/wanted-checks.yaml` with no task. They matter for a style whose reel shows a
+  product (the factory's, when it promotes), not for `lively-comedy`.
+- **Change:** three primitives (the product's shot starts within the first `n` seconds; the last
+  shot runs at least `n` seconds and is static or a slow push; a shot whose line names the
+  product shows it), driven by a script marker for the product; rules exist but are off in
+  every style until a style that shows a product asks for them.
+- **Done when:** the primitives are tested; the three ids leave the wanted file.
+- **Tests:** pass and fail per primitive; a script without a product marker is never failed.
+- **Order:** after T24.
