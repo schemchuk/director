@@ -37,7 +37,7 @@ from `~/.local/share/director`, see [docs/consumers.md](docs/consumers.md)), Cla
 (T08: skill `direct-a-reel`, MCP tools `direct`, `check`, `styles`, `lessons` in
 [plugin/](plugin/)), lessons (T09: `director lessons apply|list|rollback`, format in
 [src/director/lessons.py](src/director/lessons.py)), learning from the web and the numbers
-with a weekly report to the director bot (T10-T13), skills (T14: `director skills
+with a daily round, told to him on Mondays and when a lesson is kept (T10-T13, T21), skills (T14: `director skills
 find|add|list`, vendored into [plugin/skills/vendor/](plugin/skills/vendor/), recorded in
 [skills.lock.yaml](skills.lock.yaml)). Schemas
 and generic samples are in [schema/](schema/); rules in [knowledge/rules/](knowledge/rules/) and

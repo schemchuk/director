@@ -363,14 +363,15 @@ def history(root: Path | None = None) -> list[dict[str, Any]]:
     """Every lesson applied in this checkout, newest first, kept or rolled back."""
     root = root or default_root()
     out = live.git(root, "log", "--format=" + "%x1f".join(_FIELDS) + "%x1e")
-    lessons, rolled = [], set()
+    lessons: list[dict[str, Any]] = []
+    rolled: dict[str, str] = {}  # lesson id: when it was rolled back
     for record in out.split("\x1e"):
         parts = [p.strip() for p in record.split("\x1f")]
         if len(parts) != len(_FIELDS):
             continue
         commit, date, subject, lesson_id, source, rollback_of = parts
         if rollback_of:
-            rolled.add(rollback_of)
+            rolled.setdefault(rollback_of, date)
         elif lesson_id:
             lessons.append(
                 {
@@ -383,6 +384,7 @@ def history(root: Path | None = None) -> list[dict[str, Any]]:
             )
     for entry in lessons:
         entry["state"] = "rolled back" if entry["id"] in rolled else "kept"
+        entry["rolled_back"] = rolled.get(entry["id"])
         entry["rollback"] = f"director lessons rollback {entry['id']}"
     return lessons
 

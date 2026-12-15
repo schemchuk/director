@@ -18,7 +18,7 @@ Send from anywhere: `director send report <file>`, `director send proposal --tit
 `director bot proposals [id]` (exit 0 yes, 1 no or expired, 4 open).
 Voice answers need whisper (`~/.local/bin/whisper`, `BRAIN_WHISPER` overrides).
 
-## Weekly learning (T13)
+## Daily learning (T13, T21)
 
 ```sh
 ln -sf ~/.local/share/director/deploy/director-learn.{service,timer} ~/.config/systemd/user/
@@ -29,7 +29,11 @@ systemctl --user start director-learn.service   # a run now, by hand
 journalctl --user -u director-learn -n 50
 ```
 
-`director learn` runs the numbers round, then the web round, in the live clone (clean `main`
-or refused), and sends one message through the director bot (token as above). A round that
+Every day at 09:15. `director learn` runs the numbers round, then the web round (at most 2
+lessons, not on a topic of the last 7 days), in the live clone (clean `main` or refused). On
+Mondays it sends the week through the director bot (token as above): kept, dropped, rolled
+back, the numbers' progress a style, the days a round broke. On other days it sends only when
+a lesson was kept or rolled back; a quiet day writes only to the journal. Each run is a line in
+`.git/director/days.jsonl`. A round that
 fails is named in the message and the other still runs; exit 2 then. Full reports:
 `~/.local/share/director/.git/director/reports/`. `--no-send` prints the message only.

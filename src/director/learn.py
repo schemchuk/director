@@ -20,7 +20,7 @@ from __future__ import annotations
 import inspect
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +32,9 @@ from director.direct import Asker
 JOB = Job("learn-web", tools=("WebSearch", "WebFetch"), timeout=30 * 60)
 NUMBERS_JOB = Job("learn-numbers", timeout=20 * 60)
 MAX_CANDIDATES = 5
+DAILY_WEB = 2  # the daily run's web round: at most this many lessons (T21)
+RECENT_DAYS = 7
+MIN_REELS = numbers.MIN_REELS  # `Round.numbers` hides the module inside the class
 SOURCE_SCHEMES = ("https://", "http://")
 SAMPLE_EXAMPLE = "examples/rules/total-length/pass/sample.json"
 
@@ -66,6 +69,8 @@ class Round:
     report_path: Path | None = None
     kind: str = "web"  # "web" or "numbers"
     numbers: str | None = None  # what the numbers round read and let through
+    progress: dict[str, int] = field(default_factory=dict)  # numbers: reels a style (T21)
+    minimum: int = MIN_REELS
 
     def count(self, state: str) -> int:
         return sum(r.state == state for r in self.results)
@@ -75,6 +80,8 @@ class Round:
             "kind": self.kind,
             "at": self.at.isoformat(timespec="seconds"),
             "numbers": self.numbers,
+            "progress": self.progress,
+            "minimum": self.minimum,
             "topic": self.topic,
             "notes": self.notes,
             "report": str(self.report_path) if self.report_path else None,
@@ -121,13 +128,42 @@ def _past(root: Path) -> str:
     return "\n".join(lines) or "none yet"
 
 
-def task(root: Path, topic: str | None = None, limit: int = MAX_CANDIDATES) -> str:
-    """The input of the web job: what to look for, and the knowledge it may change."""
+def _when(entry: dict[str, Any]) -> datetime | None:
+    try:
+        at = datetime.fromisoformat(str(entry.get("date") or entry.get("at") or ""))
+    except ValueError:
+        return None
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
+
+
+def recent(root: Path, now: datetime, days: int = RECENT_DAYS) -> list[dict[str, Any]]:
+    """The lessons kept, rolled back or dropped in the last days, newest first."""
+    since = now - timedelta(days=days)
+    entries = lessons.history(root) + [e | {"state": "dropped"} for e in lessons.dropped(root)]
+    found = [(at, e) for e in entries if (at := _when(e)) is not None and at >= since]
+    return [e for _, e in sorted(found, key=lambda p: p[0], reverse=True)]
+
+
+def _topics(root: Path, now: datetime) -> str:
+    lines = [f"- {e['title']} [{e['state']}]" for e in recent(root, now)]
+    return "\n".join(lines) or "none"
+
+
+def task(
+    root: Path,
+    topic: str | None = None,
+    limit: int = MAX_CANDIDATES,
+    now: datetime | None = None,
+) -> str:
+    """The input of the web job: what to look for, the topics of the last days' lessons
+    not to repeat, and the knowledge it may change."""
     return _task(
         root,
         [
             f"Topic: {topic}" if topic else "Topic: your choice, where the knowledge is thinnest.",
             f"Answer with at most {limit} candidate lessons; fewer, or none, is fine.",
+            f"# Topics of the last {RECENT_DAYS} days' lessons (do not repeat one; take another)",
+            _topics(root, now or datetime.now(UTC)),
         ],
     )
 
@@ -224,7 +260,7 @@ def learn_web(
     root = root or lessons.default_root()
     lessons.ready(root)  # refuse before a long model run, and read the pulled knowledge
     started = now()
-    answer = asker.ask(JOB, task(root, topic, limit))
+    answer = asker.ask(JOB, task(root, topic, limit, started))
     done = Round(started, topic, _notes(answer), _results(answer, root, limit, apply, _url))
     if write:
         done.report_path = _write(root, done)
@@ -251,6 +287,7 @@ def learn_numbers(
     if not found.sources():
         notes = "No style has the sample and no finding joins to one: the model was not asked."
         done = Round(started, None, notes, [], kind="numbers", numbers=found.gate())
+        done.progress, done.minimum = found.progress(), found.minimum
     else:
         allowed = found.sources()
 
@@ -260,6 +297,7 @@ def learn_numbers(
         answer = asker.ask(NUMBERS_JOB, numbers_task(root, found, limit))
         results = _results(answer, root, limit, apply, sourced)
         done = Round(started, None, _notes(answer), results, kind="numbers", numbers=found.gate())
+        done.progress, done.minimum = found.progress(), found.minimum
     if write:
         done.report_path = _write(root, done)
     return done
@@ -306,6 +344,7 @@ def report(done: Round) -> str:
     lines = [
         head,
         *([f"Numbers: {done.numbers}"] if done.numbers else []),
+        *numbers.progress_lines(done.progress, done.minimum),
         f"Kept {done.count('kept')}, dropped {done.count('dropped')}, "
         f"refused {done.count('refused')}.",
     ]
