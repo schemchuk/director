@@ -15,6 +15,8 @@ def _not_live(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.Monk
     itself (the learning job runs the suite there): no pulls from a test."""
     home: Path = tmp_path_factory.mktemp("no-live-clone")
     monkeypatch.setenv("DIRECTOR_HOME", str(home))
+    state: Path = tmp_path_factory.mktemp("state")  # the work log (T22) never in his state
+    monkeypatch.setenv("DIRECTOR_STATE", str(state))
 
 
 def _git(cwd: Path, *args: str) -> str:

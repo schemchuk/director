@@ -26,11 +26,12 @@ from typing import Any
 
 from brain.claude import Job
 
-from director import check, lessons, live, numbers
+from director import check, lessons, live, numbers, work
 from director.direct import Asker
 
 JOB = Job("learn-web", tools=("WebSearch", "WebFetch"), timeout=30 * 60)
 NUMBERS_JOB = Job("learn-numbers", timeout=20 * 60)
+WORK_JOB = Job("learn-work", timeout=20 * 60)
 MAX_CANDIDATES = 5
 DAILY_WEB = 2  # the daily run's web round: at most this many lessons (T21)
 RECENT_DAYS = 7
@@ -67,10 +68,12 @@ class Round:
     notes: str
     results: list[Result]
     report_path: Path | None = None
-    kind: str = "web"  # "web" or "numbers"
+    kind: str = "web"  # "web", "numbers" or "work"
     numbers: str | None = None  # what the numbers round read and let through
     progress: dict[str, int] = field(default_factory=dict)  # numbers: reels a style (T21)
     minimum: int = MIN_REELS
+    rates: list[str] = field(default_factory=list)  # work: first-answer pass a style (T22)
+    work_lessons: list[str] = field(default_factory=list)  # work: before and 7 days after
 
     def count(self, state: str) -> int:
         return sum(r.state == state for r in self.results)
@@ -82,6 +85,8 @@ class Round:
             "numbers": self.numbers,
             "progress": self.progress,
             "minimum": self.minimum,
+            "rates": self.rates,
+            "work_lessons": self.work_lessons,
             "topic": self.topic,
             "notes": self.notes,
             "report": str(self.report_path) if self.report_path else None,
@@ -303,6 +308,62 @@ def learn_numbers(
     return done
 
 
+def work_task(root: Path, entries: list[dict[str, Any]], now: datetime, limit: int) -> str:
+    """The input of the work job: the week's plans and the rules they failed first."""
+    return _task(
+        root,
+        [
+            f"Answer with at most {limit} candidate lessons; fewer, or none, is fine.",
+            "# The director's own work, the last 7 days",
+            work.summary(entries, now),
+        ],
+    )
+
+
+def learn_work(
+    asker: Asker,
+    root: Path | None = None,
+    *,
+    limit: int = MAX_CANDIDATES,
+    threshold: int = work.THRESHOLD,
+    apply: Apply | None = None,
+    now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    write: bool = True,
+) -> Round:
+    """One round from its own work (T22): the last 7 days of `direct`; a rule that failed
+    the first answer in `threshold` plans makes the model asked, else it is not."""
+    root = root or lessons.default_root()
+    lessons.ready(root)
+    started = now()
+    entries = work.week(started)
+    found = work.candidates(entries, threshold)
+    passed, total = work.first_pass(entries)
+    seen = f"{total} plan(s) in {work.DAYS} days, {passed} passed on the first answer"
+    if not found:
+        notes = (
+            f"No rule failed the first answer in {threshold} plans of the last {work.DAYS} "
+            "days: the model was not asked."
+        )
+        done = Round(started, None, notes, [], kind="work", numbers=seen)
+    else:
+        allowed = {f"work:{pid}" for ids in found.values() for pid in ids}
+
+        def sourced(source: str) -> str | None:
+            return None if source in allowed else "`source` must be work:<a plan id it was given>"
+
+        answer = asker.ask(WORK_JOB, work_task(root, entries, started, limit))
+        results = _results(answer, root, limit, apply, sourced)
+        done = Round(started, None, _notes(answer), results, kind="work", numbers=seen)
+    git_dir = reports_dir(root).parent.parent
+    kept = [r.id for r in done.results if r.state == "kept"]
+    store = work.remember(git_dir, started, entries, kept)
+    done.rates = work.rate_lines(work.rates(entries, started))
+    done.work_lessons = work.lesson_lines(store)
+    if write:
+        done.report_path = _write(root, done)
+    return done
+
+
 def read_numbers(
     root: Path, config: Path | None = None, minimum: int = numbers.MIN_REELS
 ) -> numbers.Numbers:
@@ -343,8 +404,14 @@ def report(done: Round) -> str:
     )
     lines = [
         head,
-        *([f"Numbers: {done.numbers}"] if done.numbers else []),
+        *([f"{done.kind.capitalize()}: {done.numbers}"] if done.numbers else []),
         *numbers.progress_lines(done.progress, done.minimum),
+        *(["First answer passed:", *done.rates] if done.rates else []),
+        *(
+            ["Work lessons, first-answer pass before and after:", *done.work_lessons]
+            if done.work_lessons
+            else []
+        ),
         f"Kept {done.count('kept')}, dropped {done.count('dropped')}, "
         f"refused {done.count('refused')}.",
     ]

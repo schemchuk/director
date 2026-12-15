@@ -29,7 +29,9 @@ systemctl --user start director-learn.service   # a run now, by hand
 journalctl --user -u director-learn -n 50
 ```
 
-Every day at 09:15. `director learn` runs the numbers round, then the web round (at most 2
+Every day at 09:15. `director learn` runs the round of its own work (T22: the last 7 days of
+`direct`, logged in `~/.local/state/director/work.jsonl`, plans kept 30 days in `plans/`), the
+numbers round, then the web round (at most 2
 lessons, not on a topic of the last 7 days), in the live clone (clean `main` or refused). On
 Mondays it sends the week through the director bot (token as above): kept, dropped, rolled
 back, the numbers' progress a style, the days a round broke. On other days it sends only when
