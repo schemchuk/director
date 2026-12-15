@@ -122,10 +122,10 @@ def test_monday_names_the_new_wanted_checks(repo: Path, tmp_path: Path) -> None:
 
 def test_the_file_holds_the_needs_already_named() -> None:
     found = {w.id: w for w in wanted.load(ROOT)}
-    assert {"product-early", "closing-hold", "name-with-picture"} <= set(found)
-    # T24 made these two primitives; their rules are kept, so they leave the file.
-    assert not {"loop-first-last-alike", "payoff-near-end"} & set(found)
-    assert found["product-early"].first_asked == date(2026, 12, 5)
+    # T24 and T25 made primitives for these; their rules exist, so they left the file.
+    done = {"loop-first-last-alike", "payoff-near-end"}
+    done |= {"product-early", "closing-hold", "name-with-picture"}
+    assert not done & set(found)
     assert all(w.source.startswith("https://") for w in found.values())
     text = (ROOT / wanted.PATH).read_text("utf-8")
     assert wanted.dump(list(found.values())) == text  # the file is written as the code writes

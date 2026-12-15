@@ -362,6 +362,87 @@ def payoff_near_end(plan: Doc, script: Doc, *, last: int = 2) -> list[Problem]:
     ]
 
 
+def _products(script: Doc) -> dict[str, list[str]]:
+    """The script's products (cast entries with `product`, script/v1.2): id -> names."""
+    return {c["id"]: c["product"]["names"] for c in script["cast"] if "product" in c}
+
+
+def _shows(shot: Doc, ids: Iterable[str]) -> bool:
+    return any(f["who"] in ids and f["where"] != "off_screen" for f in shot["frame"])
+
+
+@primitive
+def product_early(plan: Doc, script: Doc, *, within_s: float = 3.0) -> list[Problem]:
+    """A reel that shows a product shows it early: a shot with the product in its `frame`
+    starts within the first `within_s` seconds. A script with no product is not judged."""
+    products = _products(script)
+    if not products:
+        return []
+    starts = [s["start_s"] for s in plan["shots"] if _shows(s, products)]
+    if starts and min(starts) <= within_s + _EPSILON_S:
+        return []
+    first = f"first at {min(starts):g} s" if starts else "in no shot"
+    return [
+        Problem(
+            None,
+            f"the product {_ids(products)} is shown {first}; show it by {within_s:g} s",
+        )
+    ]
+
+
+@primitive
+def closing_hold(
+    plan: Doc, script: Doc, *, min_s: float = 2.0, slow_push: bool = True
+) -> list[Problem]:
+    """A reel that shows a product closes on a hold: the last shot runs at least `min_s`
+    and is `static` (or, with `slow_push`, a `push_in`). A script with no product is not
+    judged."""
+    if not _products(script):
+        return []
+    last = plan["shots"][-1]
+    problems = []
+    if last["length_s"] < min_s - _EPSILON_S:
+        problems.append(
+            Problem(last["id"], f"the last shot runs {last['length_s']:g} s; hold it {min_s:g} s")
+        )
+    moves = ("static", "push_in") if slow_push else ("static",)
+    if last["move"] not in moves:
+        problems.append(
+            Problem(
+                last["id"],
+                f"the last shot moves by {last['move']}; close {' or '.join(moves)}",
+            )
+        )
+    return problems
+
+
+def _says(text: str, names: Iterable[str]) -> bool:
+    return any(
+        re.search(rf"(?<!\w){re.escape(n.strip())}(?!\w)", text, re.IGNORECASE) for n in names
+    )
+
+
+@primitive
+def name_with_picture(plan: Doc, script: Doc) -> list[Problem]:
+    """A shot whose line names the product (one of its `names`) shows it in its `frame`.
+    A script with no product is not judged."""
+    products = _products(script)
+    lines = {e["id"]: e["text"] for e in _events(script, "line")}
+    problems = []
+    for shot in plan["shots"]:
+        for line_id in shot.get("line_ids", []):
+            named = [p for p, names in products.items() if _says(lines.get(line_id, ""), names)]
+            missing = [p for p in named if not _shows(shot, [p])]
+            if missing:
+                problems.append(
+                    Problem(
+                        shot["id"],
+                        f"line {line_id} names {_ids(missing)}, but the shot does not show it",
+                    )
+                )
+    return problems
+
+
 AVOIDABLE = ("size", "angle", "move", "transition")
 
 

@@ -1,0 +1,8 @@
+# T25, from wanted check `name-with-picture` (https://support.google.com/google-ads/answer/14783551).
+# Opt-in: holds only in a style that names it; on in none until a style that shows a
+# product asks for it. Judges only a script with a product (script/v1.2 cast `product`).
+primitive: name_with_picture
+opt_in: true
+reason: >-
+  Name and picture together fix the product in memory: a shot whose line names the
+  product shows it in its frame.
