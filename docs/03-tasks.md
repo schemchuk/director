@@ -282,6 +282,28 @@ reads the same `stats/v1` files as the producer.
 - **Tests:** pass and fail per primitive; a script without a product marker is never failed.
 - **Order:** after T24.
 
+### T27 — A long episode: a plan of 4-6 minutes that tells one story (from the producer, his "так" 2026-12-15)
+- **Why:** Hivewood's Sunday episode (Hivewood T67-T68) tells the week's whole story, 4-6
+  minutes, vertical: his word "Головне, щоб збірка вже несла якийсь смисл і доносила до
+  глядача цілісну історію з розкриттям характерів героїв." The director plans 10-60 s reels
+  only; a long script today would come back as one reel's rhythm stretched, or be refused.
+  Long videos are where the money is (the producer's T41: a Shorts view is worth 3-14 % of a
+  long one).
+- **Change:** `script/v1` may carry `parts` (opening, the moments, bridges, finale, each with
+  its lines); a new style `lively-comedy-long` or a length mode of `lively-comedy`: a plan of
+  4-6 minutes keeps each part's own hook and payoff, gives the bridges calmer shots that show
+  why a hero acts (reaction and close-ups on the one who decides), changes the place only
+  between parts, and marks a natural break every 1.5-3 minutes (where mid-roll ads may go
+  later, never in the middle of a line or a joke). The checks of the short style hold per part;
+  new: a part longer than 90 s without a change of size or angle fails; a moment kept from a
+  reel keeps its plan from that reel when one is given (`reuse`).
+- **Done when:** a long fake script of six moments, bridges and a finale gets a passing plan
+  within three answers; a reel's stored plan is reused inside it; `shotplan/v1.x` stays valid
+  for Hivewood's assembly.
+- **Tests:** `tests/test_check.py` (a long part without a change fails; breaks fall between
+  parts), `tests/test_direct.py` (parts in, a plan with parts and breaks out; reuse of a stored
+  plan). No network.
+
 ### T26 — The brain's free fallback takes jobs with tools too (his word 2026-12-15)
 - **Why:** the brain's T21 (brain PR #32): FreeLLMAPI now takes over jobs with tools too (write, WebSearch, WebFetch), when Claude is at its limit or logged out; his word 2026-12-15 «впровадити для всіх неуків в суміжних проектах».
 - **Change:** the pinned brain moves from d27a319 to b6da77d (`pyproject.toml`, `uv.lock`). Its web learning (`learn-web`, `skill-find`) stops failing on the limit.
