@@ -1,0 +1,10 @@
+# T25, from wanted check `product-early` (https://support.google.com/google-ads/answer/14783551).
+# Opt-in: holds only in a style that names it; on in none until a style that shows a
+# product asks for it. Judges only a script with a product (script/v1.2 cast `product`).
+primitive: product_early
+opt_in: true
+params:
+  within_s: 3.0
+reason: >-
+  A reel that shows a product shows it early, before the viewer decides to scroll: a shot
+  with the product in its frame starts within the first 3 s.

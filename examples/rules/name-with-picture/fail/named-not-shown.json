@@ -1,0 +1,226 @@
+{
+  "note": "Line l3 names the Sunny, but shot s3 does not show the bottle.",
+  "plan": {
+    "contract": "shotplan/v1",
+    "id": "plan-sample-001-lively-comedy-1",
+    "script_id": "sample-001",
+    "style": "lively-comedy",
+    "made_at": "2026-12-04T12:00:00Z",
+    "length_s": 12,
+    "format": {
+      "aspect": "9:16"
+    },
+    "shots": [
+      {
+        "id": "s1",
+        "beat_id": "b1",
+        "start_s": 0,
+        "length_s": 2.5,
+        "size": "insert",
+        "angle": "high",
+        "move": "push_in",
+        "frame": [
+          {
+            "who": "a",
+            "where": "left"
+          },
+          {
+            "who": "b",
+            "where": "right"
+          },
+          {
+            "who": "bottle",
+            "where": "foreground"
+          }
+        ],
+        "action": "Two hands land on the same plate from both sides.",
+        "line_ids": [
+          "l1"
+        ],
+        "sound": "plate scrape",
+        "transition": "cut"
+      },
+      {
+        "id": "s2",
+        "beat_id": "b1",
+        "start_s": 2.5,
+        "length_s": 2.5,
+        "size": "close",
+        "angle": "eye",
+        "move": "static",
+        "frame": [
+          {
+            "who": "b",
+            "where": "center"
+          }
+        ],
+        "action": "B answers, eyes narrowed.",
+        "line_ids": [
+          "l2"
+        ],
+        "transition": "cut"
+      },
+      {
+        "id": "s3",
+        "beat_id": "b2",
+        "start_s": 5,
+        "length_s": 3,
+        "size": "medium",
+        "angle": "eye",
+        "move": "push_in",
+        "frame": [
+          {
+            "who": "a",
+            "where": "left"
+          },
+          {
+            "who": "b",
+            "where": "right"
+          },
+          {
+            "who": "cat",
+            "where": "background"
+          }
+        ],
+        "action": "Faces close; A raises a fist for the game. The cat watches behind them.",
+        "line_ids": [
+          "l3"
+        ],
+        "transition": "cut"
+      },
+      {
+        "id": "s4",
+        "beat_id": "b3",
+        "start_s": 8,
+        "length_s": 2.5,
+        "size": "close",
+        "angle": "low",
+        "move": "static",
+        "frame": [
+          {
+            "who": "cat",
+            "where": "center"
+          }
+        ],
+        "action": "The cat pulls the plate off the table and eats.",
+        "action_ids": [
+          "a1"
+        ],
+        "sound": "loud chewing",
+        "transition": "smash_cut"
+      },
+      {
+        "id": "s5",
+        "beat_id": "b3",
+        "start_s": 10.5,
+        "length_s": 1.5,
+        "size": "medium",
+        "angle": "eye",
+        "move": "static",
+        "frame": [
+          {
+            "who": "a",
+            "where": "left"
+          },
+          {
+            "who": "b",
+            "where": "right"
+          }
+        ],
+        "action": "Both freeze mid-game and look down at the empty plate.",
+        "transition": "end"
+      }
+    ]
+  },
+  "script": {
+    "contract": "script/v1.2",
+    "id": "sample-001",
+    "title": "The last slice",
+    "language": "en",
+    "style": "lively-comedy",
+    "target": {
+      "length_s": 12,
+      "format": {
+        "aspect": "9:16"
+      }
+    },
+    "context": "A small kitchen, morning. Flat cartoon look.",
+    "cast": [
+      {
+        "id": "a",
+        "description": "Older roommate, sure of himself."
+      },
+      {
+        "id": "b",
+        "description": "Younger roommate, quick to argue."
+      },
+      {
+        "id": "cat",
+        "description": "The house cat."
+      },
+      {
+        "id": "bottle",
+        "description": "A bottle of lemonade.",
+        "product": {
+          "names": [
+            "Sunny"
+          ]
+        }
+      }
+    ],
+    "beats": [
+      {
+        "id": "b1",
+        "role": "hook",
+        "summary": "One slice of cake left; both reach for it.",
+        "events": [
+          {
+            "kind": "line",
+            "id": "l1",
+            "speaker": "a",
+            "text": "That slice is mine. I bought the cake.",
+            "length_s": 2.2
+          },
+          {
+            "kind": "line",
+            "id": "l2",
+            "speaker": "b",
+            "text": "And I baked it, so it is mine.",
+            "length_s": 2.2
+          }
+        ]
+      },
+      {
+        "id": "b2",
+        "role": "build",
+        "summary": "They argue louder, faces close.",
+        "events": [
+          {
+            "kind": "line",
+            "id": "l3",
+            "speaker": "a",
+            "text": "Rock, paper, scissors? Loser buys the Sunny.",
+            "delivery": "deadly serious",
+            "length_s": 2.0
+          }
+        ]
+      },
+      {
+        "id": "b3",
+        "role": "payoff",
+        "summary": "While they play, the cat eats the slice.",
+        "events": [
+          {
+            "kind": "action",
+            "id": "a1",
+            "who": [
+              "cat"
+            ],
+            "text": "The cat drags the plate off the table and eats the slice.",
+            "payoff": true
+          }
+        ]
+      }
+    ]
+  }
+}

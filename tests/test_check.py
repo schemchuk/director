@@ -261,3 +261,88 @@ def test_an_opt_in_rule_holds_only_in_a_style_that_names_it(tmp_path: Path) -> N
     assert not {"loop-match", "payoff-near-end"} & ad
     with pytest.raises(knowledge.KnowledgeError, match="opt_in must be true or false"):
         knowledge.load_rule(write_rule(tmp_path, "primitive: min_shots\nopt_in: 1\nreason: x\n"))
+
+
+_PRODUCT: dict[str, Any] = {
+    "cast": [{"id": "a"}, {"id": "jar", "product": {"names": ["Honeyco"]}}],
+    "beats": [
+        {
+            "events": [
+                {"kind": "line", "id": "l1", "speaker": "a", "text": "Try the honeyco, friend."},
+                {"kind": "line", "id": "l2", "speaker": "a", "text": "Honeycomb is not it."},
+            ]
+        }
+    ],
+}
+_NO_PRODUCT: dict[str, Any] = {**_PRODUCT, "cast": [{"id": "a"}, {"id": "jar"}]}
+
+
+def _shot(n: int, start: float, length: float, *who: str, **more: Any) -> dict[str, Any]:
+    frame = [{"who": w.split(":")[0], "where": (w.split(":") + ["center"])[1]} for w in who]
+    return {"id": f"s{n}", "start_s": start, "length_s": length, "frame": frame, **more}
+
+
+def test_product_early_passes_a_product_shown_by_the_limit() -> None:
+    plan = {"shots": [_shot(1, 0, 3, "a"), _shot(2, 3, 2, "jar")]}
+    assert check.product_early(plan, _PRODUCT, within_s=3.0) == []
+
+
+def test_product_early_fails_a_product_shown_late_or_off_screen() -> None:
+    plan = {"shots": [_shot(1, 0, 3, "a", "jar:off_screen"), _shot(2, 3, 2, "jar")]}
+    [problem] = check.product_early(plan, _PRODUCT, within_s=2.0)
+    assert "jar is shown first at 3 s; show it by 2 s" in problem.why
+    [problem] = check.product_early({"shots": [_shot(1, 0, 3, "a")]}, _PRODUCT)
+    assert "shown in no shot" in problem.why
+
+
+def test_closing_hold_passes_a_held_static_or_slow_push() -> None:
+    for move in ("static", "push_in"):
+        plan = {"shots": [_shot(1, 0, 2, "a", move="pan"), _shot(2, 2, 2.0, "jar", move=move)]}
+        assert check.closing_hold(plan, _PRODUCT, min_s=2.0) == []
+
+
+def test_closing_hold_fails_a_short_or_moving_last_shot() -> None:
+    plan = {"shots": [_shot(1, 0, 2, "a", move="static"), _shot(2, 2, 1.2, "jar", move="pan")]}
+    problems = check.closing_hold(plan, _PRODUCT, min_s=2.0)
+    assert [p.shot for p in problems] == ["s2", "s2"]
+    assert "runs 1.2 s; hold it 2 s" in problems[0].why
+    assert "moves by pan; close static or push_in" in problems[1].why
+    plan["shots"][1].update(length_s=2.0, move="push_in")
+    assert check.closing_hold(plan, _PRODUCT, slow_push=False)
+
+
+def test_name_with_picture_wants_the_product_in_the_naming_shot() -> None:
+    shown = {"shots": [_shot(1, 0, 2, "a", "jar", line_ids=["l1"])]}
+    assert check.name_with_picture(shown, _PRODUCT) == []
+    hidden = {"shots": [_shot(1, 0, 2, "a", "jar:off_screen", line_ids=["l1"])]}
+    [problem] = check.name_with_picture(hidden, _PRODUCT)
+    assert problem.shot == "s1" and "line l1 names jar" in problem.why
+
+
+def test_name_with_picture_matches_the_whole_name_only() -> None:
+    plan = {"shots": [_shot(1, 0, 2, "a", line_ids=["l2"])]}  # "Honeycomb" is not "Honeyco"
+    assert check.name_with_picture(plan, _PRODUCT) == []
+
+
+def test_a_script_without_a_product_is_never_failed() -> None:
+    plan = {"shots": [_shot(1, 0, 9, "a", move="whip_pan", line_ids=["l1"])]}
+    assert check.product_early(plan, _NO_PRODUCT) == []
+    assert check.closing_hold(plan, _NO_PRODUCT) == []
+    assert check.name_with_picture(plan, _NO_PRODUCT) == []
+
+
+def test_the_product_rules_are_on_in_no_style() -> None:
+    product = {"product-early", "closing-hold", "name-with-picture"}
+    assert product <= {r.id for r in RULES if r.opt_in}
+    for style in knowledge.styles():
+        assert not product & {r.id for r in style.ruleset(RULES)}, style.id
+
+
+def test_a_script_with_a_product_is_valid() -> None:
+    script = json.loads(
+        (ROOT / "examples/rules/product-early/pass/shown-first.json").read_text("utf-8")
+    )["script"]
+    contracts.validate(script, "script")
+    script["cast"][-1]["product"] = {"names": []}
+    with pytest.raises(contracts.ContractError):
+        contracts.validate(script, "script")
