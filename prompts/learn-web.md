@@ -37,6 +37,9 @@ cannot add one; say so in `notes` if the web suggests one.
 
 ## How to write a lesson
 
+- You run every day. The input lists the topics of the last days' lessons (kept, rolled
+  back or dropped): do not take one of them again, not even in other words. Pick a topic
+  the knowledge does not cover yet.
 - One idea per lesson, small and testable. Change a parameter, add a rule, sharpen a craft
   note; do not rewrite the catalogue.
 - `source` is the one URL the idea came from, a page you read. `reason` says in one or two

@@ -1,19 +1,22 @@
-"""The weekly round of learning (T13, spec F6, F8): numbers first, then the web, one message.
+"""The daily round of learning (T13, T21, spec F6, F8): numbers first, then the web.
 
 `director learn` with no source runs the numbers round (T11) and then the web round (T10)
-in the live clone, each on its own: a round that fails is named in the message and the
-next one still runs. Both write their full reports into the git folder as before; he gets
-one short message in Ukrainian through the director bot (T12): what was kept with its
-source and rollback command, what was dropped or refused, and what broke.
+in the live clone, each on its own: a round that fails is named and the next one still
+runs. Both write their full reports into the git folder as before; each run adds a line to
+`.git/director/days.jsonl`.
 
-The systemd user timer in `deploy/` starts it once a week and catches up after sleep.
+He hears of it through the director bot (T12), in Ukrainian: on Mondays the week (kept,
+dropped and rolled back in 7 days, the numbers' progress a style, the days a round broke);
+on other days only when a lesson was kept or rolled back, in one short message; else
+nothing. The systemd user timer in `deploy/` starts it every day and catches up after sleep.
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -25,26 +28,53 @@ from director.direct import Asker
 LIMIT = 4000  # Telegram takes 4096 characters a message
 KINDS = {"numbers": "З цифр", "web": "З інтернету"}
 FAILS = (lessons.LessonError, live.LiveError, numbers.NumbersError, ClaudeError)
+DAY = timedelta(days=1)
 
 
 @dataclass
 class Week:
-    """One weekly run: the rounds that ran and the ones that broke, with why."""
+    """One daily run: the rounds that ran and the ones that broke, with why, and what the
+    last 7 days hold (kept, rolled back, dropped lessons; days a round broke)."""
 
     at: datetime
     rounds: list[learn.Round] = field(default_factory=list)
     failures: list[tuple[str, str]] = field(default_factory=list)  # (kind, why)
+    recent: list[dict[str, Any]] = field(default_factory=list)  # learn.recent, 7 days
+    broken_days: int = 0  # past runs of the 7 days with a failed round
 
     @property
     def ok(self) -> bool:
         return not self.failures
+
+    @property
+    def monday(self) -> bool:
+        return self.at.astimezone().weekday() == 0
+
+    def kept_today(self) -> list[learn.Result]:
+        return [r for done in self.rounds for r in done.results if r.state == "kept"]
+
+    def rolled_today(self) -> list[dict[str, Any]]:
+        """Lessons rolled back in the day before this run (by hand or by a session)."""
+        return [
+            e
+            for e in self.recent
+            if e.get("rolled_back") and self.at - _at(e["rolled_back"]) <= DAY
+        ]
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "at": self.at.isoformat(timespec="seconds"),
             "rounds": [r.as_dict() for r in self.rounds],
             "failures": [{"kind": k, "why": w} for k, w in self.failures],
+            "recent": self.recent,
+            "broken_days": self.broken_days,
+            "send": worth_sending(self),
         }
+
+
+def _at(text: str) -> datetime:
+    at = datetime.fromisoformat(text)
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
 
 
 def run(
@@ -53,22 +83,30 @@ def run(
     *,
     config: Path | None = None,
     topic: str | None = None,
-    limit: int = learn.MAX_CANDIDATES,
+    limit: int | None = None,
     apply: learn.Apply | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> Week:
-    """The numbers round, then the web round; a failure in one does not stop the other."""
+    """The numbers round, then the web round; a failure in one does not stop the other.
+    The web round keeps at most `learn.DAILY_WEB` lessons unless `limit` says otherwise."""
     week = Week(now())
     steps: list[tuple[str, Callable[[], learn.Round]]] = [
         (
             "numbers",
             lambda: learn.learn_numbers(
-                asker, root, config=config, limit=limit, apply=apply, now=now
+                asker,
+                root,
+                config=config,
+                limit=limit or learn.MAX_CANDIDATES,
+                apply=apply,
+                now=now,
             ),
         ),
         (
             "web",
-            lambda: learn.learn_web(asker, root, topic=topic, limit=limit, apply=apply, now=now),
+            lambda: learn.learn_web(
+                asker, root, topic=topic, limit=limit or learn.DAILY_WEB, apply=apply, now=now
+            ),
         ),
     ]
     for kind, step in steps:
@@ -76,32 +114,96 @@ def run(
             week.rounds.append(step())
         except FAILS as err:
             week.failures.append((kind, " ".join(str(err).split())))
+    try:
+        where = root or lessons.default_root()
+        week.recent = learn.recent(where, week.at)
+        week.broken_days = _days(where, week)
+    except live.LiveError as err:  # no checkout to read: the rounds above said so already
+        if not week.failures:
+            week.failures.append(("lessons", " ".join(str(err).split())))
     return week
 
 
-def _round(done: learn.Round) -> list[str]:
-    lines = [
-        f"{KINDS.get(done.kind, done.kind)}: збережено {done.count('kept')}, "
-        f"відкинуто тестами {done.count('dropped')}, не прийнято {done.count('refused')}."
+def _days(root: Path, week: Week) -> int:
+    """Log this run in `.git/director/days.jsonl`; the runs of the last 7 days that broke."""
+    path = learn.reports_dir(root).parent / "days.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    past = []
+    if path.is_file():
+        past = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+    entry = {
+        "at": week.at.isoformat(timespec="seconds"),
+        "kept": len(week.kept_today()),
+        "failures": [k for k, _ in week.failures],
+    }
+    with path.open("a", encoding="utf-8") as log:
+        log.write(json.dumps(entry) + "\n")
+    since = week.at - timedelta(days=learn.RECENT_DAYS)
+    return sum(bool(e["failures"]) for e in [*past, entry] if _at(e["at"]) >= since)
+
+
+def worth_sending(week: Week) -> bool:
+    """Monday always; another day only when a lesson was kept or rolled back."""
+    return week.monday or bool(week.kept_today() or week.rolled_today())
+
+
+def _progress(week: Week) -> list[str]:
+    done = next((r for r in week.rounds if r.kind == "numbers"), None)
+    if done is None or not done.progress:
+        return []
+    return [
+        f"{s}: {n} з {done.minimum} роликів із планом і кривою утримання"
+        for s, n in done.progress.items()
     ]
-    if done.kind == "numbers" and not done.results and done.numbers:
-        lines.append("Модель не питали: замало роликів зі стилем і знахідок продюсера.")
-    for r in done.results:
-        if r.state == "kept":
-            lines += [f"+ {r.title}", f"  джерело: {r.source}", f"  відкат: {r.rollback}"]
-        else:
-            why = f": {r.problems[0]}" if r.problems else ""
-            lines.append(f"- {r.title}{why}")
+
+
+def _kept(r: learn.Result) -> list[str]:
+    return [f"+ {r.title}", f"  джерело: {r.source}", f"  відкат: {r.rollback}"]
+
+
+def _day(week: Week) -> list[str]:
+    lines = [f"Режисер навчився, {week.at:%Y-%m-%d}."]
+    for r in week.kept_today():
+        lines += _kept(r)
+    for e in week.rolled_today():
+        lines.append(f"↩ відкочено: {e['title']}")
+    if len(lines) == 1:  # a quiet day: this text goes only to the journal
+        lines = [f"Режисер, {week.at:%Y-%m-%d}: нового уроку немає, нічого не відкочено."]
+    for kind, why in week.failures:
+        lines.append(f"{KINDS.get(kind, kind)}: збій. {why}")
+    return lines
+
+
+def _monday(week: Week) -> list[str]:
+    kept = [e for e in week.recent if e["state"] == "kept"]
+    rolled = [e for e in week.recent if e["state"] == "rolled back"]
+    dropped = [e for e in week.recent if e["state"] == "dropped"]
+    lines = [
+        f"Тиждень навчання режисера, до {week.at:%Y-%m-%d}.",
+        f"За {learn.RECENT_DAYS} днів: збережено {len(kept)}, відкинуто тестами "
+        f"{len(dropped)}, відкочено {len(rolled)}.",
+    ]
+    for e in kept:
+        lines += [f"+ {e['title']}", f"  джерело: {e['source']}", f"  відкат: {e['rollback']}"]
+    for e in rolled:
+        lines.append(f"↩ {e['title']}")
+    for e in dropped:
+        why = f": {e['problems'][0]}" if e.get("problems") else ""
+        lines.append(f"- {e['title']}{why}")
+    progress = _progress(week)
+    if progress:
+        lines += ["", "Цифри (урок із цифр, коли стиль набере свої):", *progress]
+    if week.broken_days:
+        lines += ["", f"Днів зі збоєм за тиждень: {week.broken_days}."]
+    for kind, why in week.failures:
+        lines += ["", f"{KINDS.get(kind, kind)}: збій сьогодні. {why}"]
     return lines
 
 
 def message(week: Week) -> str:
-    """The short text for him; cut to fit one Telegram message, the full reports named."""
-    lines = [f"Навчання режисера, {week.at:%Y-%m-%d}."]
-    for done in week.rounds:
-        lines += ["", *_round(done)]
-    for kind, why in week.failures:
-        lines += ["", f"{KINDS.get(kind, kind)}: збій. {why}"]
+    """The short text for him (the week on Mondays, else the day); cut to fit one Telegram
+    message, the full reports named."""
+    lines = _monday(week) if week.monday else _day(week)
     paths = [str(r.report_path) for r in week.rounds if r.report_path]
     tail = ["", "Повні звіти:", *paths] if paths else []
     text = "\n".join(lines)

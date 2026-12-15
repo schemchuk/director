@@ -78,13 +78,17 @@ def build_parser() -> argparse.ArgumentParser:
     back.add_argument("--json", action="store_true", help="print the outcome as JSON")
     study = commands.add_parser(
         "learn",
-        help="learn: numbers, then the web, report sent to him (or one source)",
-        description="With no source: the weekly round (numbers, then the web) in the clone "
-        "lessons go into, its report sent through the director bot.",
+        help="learn: numbers, then the web, told to him when worth it (or one source)",
+        description="With no source: the daily round (numbers, then the web) in the clone "
+        "lessons go into; through the director bot he hears the week on Mondays, and on other "
+        "days only of a lesson kept or rolled back.",
     )
     study.add_argument("--topic", help="for the web round: what to look for")
     study.add_argument(
-        "--limit", type=int, default=learn.MAX_CANDIDATES, help="most candidates a round"
+        "--limit",
+        type=int,
+        help=f"most candidates a round (default: numbers {learn.MAX_CANDIDATES}, "
+        f"web {learn.DAILY_WEB})",
     )
     study.add_argument("--producer", type=Path, help="the producer's config/projects.toml")
     study.add_argument("--no-send", action="store_true", help="print the message, send nothing")
@@ -299,6 +303,9 @@ def _week(
     for kind, why in week.failures:
         print(f"director: the {kind} round failed: {why}", file=sys.stderr)
     if args.no_send:
+        return 0 if week.ok else 2
+    if not weekly.worth_sending(week):
+        print("not sent: no lesson kept or rolled back today, and not Monday", file=sys.stderr)
         return 0 if week.ok else 2
     try:
         telegram = chat()

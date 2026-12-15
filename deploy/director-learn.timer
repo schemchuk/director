@@ -1,12 +1,11 @@
-# Once a week, Monday morning; Persistent: a run missed while the machine slept or was off
-# starts soon after it wakes.
+# Every day at 09:15 (T21), after the producer's findings (daily 08:30, producer T36);
+# Persistent: a run missed while the machine slept or was off starts soon after it wakes.
 [Unit]
-Description=Director weekly learning
+Description=Director daily learning
 
 [Timer]
-OnCalendar=Mon *-*-* 09:00:00
+OnCalendar=*-*-* 09:15:00
 Persistent=true
-RandomizedDelaySec=15m
 
 [Install]
 WantedBy=timers.target

@@ -1,8 +1,9 @@
-# The weekly round of learning (T13): numbers, then the web, report sent through the bot.
+# The daily round of learning (T13, T21): numbers, then the web; he hears of it through the
+# bot on Mondays, and on other days only when a lesson was kept or rolled back.
 # Runs from the live clone (ADR 005); lessons kept there are pushed to origin. Started by
 # director-learn.timer. Install: see deploy/README.md.
 [Unit]
-Description=Director weekly learning (numbers, web, report)
+Description=Director daily learning (numbers, web, report)
 After=network-online.target
 Wants=network-online.target
 

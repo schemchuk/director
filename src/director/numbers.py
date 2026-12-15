@@ -112,6 +112,7 @@ class Numbers:
     findings: list[Finding] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
     minimum: int = MIN_REELS
+    styles: list[str] = field(default_factory=list)  # the catalogue, for the progress lines
 
     def by_style(self) -> dict[str, list[Reel]]:
         found: dict[str, list[Reel]] = {}
@@ -134,6 +135,12 @@ class Numbers:
             f.source for f in self.candidates()
         }
 
+    def progress(self) -> dict[str, int]:
+        """Reels with a plan and a curve, for every style of the catalogue: a wait shows how
+        far it is from the sample, not a bare zero."""
+        found = self.by_style()
+        return {s: len(found.get(s, [])) for s in sorted(set(self.styles) | set(found))}
+
     def gate(self) -> str:
         """In one paragraph: what was read and what the sample lets through."""
         planned = sum(r.plan_id is not None for r in self.reels)
@@ -146,6 +153,11 @@ class Numbers:
             f"without a plan."
             + (f" {len(self.problems)} file(s) refused." if self.problems else "")
         )
+
+
+def progress_lines(progress: dict[str, int], minimum: int = MIN_REELS) -> list[str]:
+    """One line a style: "lively-comedy: 4 of 10 reels with a plan and a curve"."""
+    return [f"{s}: {n} of {minimum} reels with a plan and a curve" for s, n in progress.items()]
 
 
 def config_path(given: Path | None = None) -> Path:
@@ -213,7 +225,7 @@ def _reel(doc: dict[str, Any], styles: list[str]) -> Reel:
 
 def read(config: Path, styles: list[str], minimum: int = MIN_REELS) -> Numbers:
     """Every stats file and finding the producer's config points at, joined to plans."""
-    found = Numbers(minimum=minimum)
+    found = Numbers(minimum=minimum, styles=list(styles))
     stats, findings_dir = places(config)
     for _project, folder in stats:
         for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
@@ -258,7 +270,7 @@ def _median(values: list[float | None]) -> str:
 def summary(numbers: Numbers) -> str:
     """The numbers in short text for the learn prompt: per style with the sample, each reel
     and each usable finding by its source."""
-    parts = [numbers.gate()]
+    parts = ["\n".join([numbers.gate(), *progress_lines(numbers.progress(), numbers.minimum)])]
     for style, reels in sorted(numbers.ready().items()):
         avp = _median([r.average_view_percentage for r in reels])
         hook = _median([r.watching(HOOK_S / r.duration_s) for r in reels])

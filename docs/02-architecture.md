@@ -17,7 +17,7 @@ already proved (the `claude -p` runner, the Telegram client, the data clone, the
    |  knowledge/: rules, styles, craft notes  (plain files, the only thing that learns) |
    |  direct: claude -p (style + rules + script) -> shotplan -> check -> rewrite <= 3   |
    |  check: deterministic code over the plan; rules are data built from primitives     |
-   |  learn (weekly timer): numbers + web -> lessons -> tests -> commit+push / drop     |
+   |  learn (daily timer):  numbers + web -> lessons -> tests -> commit+push / drop     |
    |  skills: find -> license + safety check -> vendor into plugin / proposal          |
    +------------------------------------------------------------------------------------+
         |  shotplan.json (contract shotplan/v1)               | reports, proposals
@@ -51,7 +51,7 @@ already proved (the `claude -p` runner, the Telegram client, the data clone, the
    director direct ...`), so new knowledge reaches every consumer at once. A Claude Code
    plugin from this repo gives sessions a skill and MCP tools `direct`, `check`, `styles`,
    `lessons`. Consumers pin only the contract major, never the knowledge.
-6. **Self-learning** (ADR 006): `director learn`, a weekly systemd user timer on his machine.
+6. **Self-learning** (ADR 006): `director learn`, a daily systemd user timer on his machine (T21; weekly until 2026-12-15).
    Reads platform numbers that consumers already collect (Hivewood's stats), joined to
    plans by plan id; searches the web through `claude -p` with web tools only; proposes
    lessons as changes to knowledge files only, never to code. A lesson is kept only if its
@@ -76,7 +76,7 @@ already proved (the `claude -p` runner, the Telegram client, the data clone, the
 
 - **Direct (per reel):** consumer writes `script.json` -> `director direct` -> plan + check
   report (`ok` or failures after 3 rewrites) -> consumer hands the plan to `assembly`.
-- **Learn (weekly):** numbers + web -> candidate lessons -> tests -> kept lessons committed
+- **Learn (daily, T21):** numbers + web -> candidate lessons -> tests -> kept lessons committed
   and pushed -> report in Telegram with rollback commands.
 - **Skill need:** a run that lacks a capability writes a need -> `director skills find` ->
   free: check, vendor, report; paid: proposal in Telegram, wait for "так".
@@ -91,7 +91,7 @@ already proved (the `claude -p` runner, the Telegram client, the data clone, the
 
 ## Costs
 
-- Claude: per reel 1-4 short runs (plan + rewrites); weekly learning a few runs with web
+- Claude: per reel 1-4 short runs (plan + rewrites); daily learning a few runs with web
   tools. Within the subscription; checked against limits in the first week.
 - Telegram, systemd, GitHub Actions: free. Paid engines: none for now (spec).
 
