@@ -2,7 +2,9 @@
 
 Handoff for the next session (updated 2026-12-15).
 
-- **Next step (2026-12-15):** T21-T23 done; nothing open here from the producer's list.
+- **Next step (2026-12-15):** T24 done (PR #41); next T25 (three product checks, rules
+  `opt_in` and on in no style). Open MCP sessions must restart `director mcp` to see T24's
+  two rules. Earlier: T21-T23 done.
   Still to see live: a weekday 09:15 run that keeps nothing and sends nothing (both T21 runs
   kept a lesson); a web round that keeps a rule or names the plans it would break (the T23
   live round weighed a rule, kept a note and asked for `payoff-near-end`; no real plans with
@@ -147,6 +149,14 @@ Handoff for the next session (updated 2026-12-15).
   (assembly's numbers, kept as rule params); line shots may pass the style's longest shot
   and are not held against `cut_rhythm`'s mean. New 002 plans in both styles pass assembly's
   timing at 17.6 s (`docs/acceptance.md`).
+- **T24 (PR #41, 2026-12-15):** primitives `loop_match` (a plan loops when its last shot's
+  transition is `match_cut`; then the last shot's `size` and `frame` equal the first's) and
+  `payoff_near_end` (the last shot showing a silent payoff is among the last `last`=2). A rule
+  file may be `opt_in: true` (`off` is a YAML boolean, so not that word): held only in a
+  style naming it under `rules` with `params: {}`. `loop-match` and `payoff-near-end` are on
+  for `lively-comedy` only (10 rules now); T23's guard: 0 fail of 0 real plans of the week
+  with scripts (the one stored copy, T22's sample test run, passes both). Both ids left
+  `wanted-checks.yaml` (3 left, all for T25).
 - **T23 (PR #39, 2026-12-15):** the web prompt asks for a rule or style tune when a
   primitive can check the idea; such a lesson is run on the week's real plans (`work.stored`,
   T22 copies; scripts now kept too) and dropped when it fails more than 1, the plan ids in
