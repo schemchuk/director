@@ -2,8 +2,7 @@
 
 Handoff for the next session (updated 2026-12-15).
 
-- **Next step (2026-12-15):** T22 (learn from its own work), then T23 (his word via the
-  producer). Open from T21: a live weekday run that keeps nothing and sends nothing (both
+- **Next step (2026-12-15):** T23 (a note that could be a check becomes one). Open from T21: a live weekday run that keeps nothing and sends nothing (both
   live runs on 2026-12-15 kept a lesson); watch the 09:15 runs in `journalctl --user -u
   director-learn`.
 - **Gate:** 5, code. Tasks approved ("так" 2026-12-04, PR #4, checked against the
@@ -144,6 +143,13 @@ Handoff for the next session (updated 2026-12-15).
   (assembly's numbers, kept as rule params); line shots may pass the style's longest shot
   and are not held against `cut_rhythm`'s mean. New 002 plans in both styles pass assembly's
   timing at 17.6 s (`docs/acceptance.md`).
+- **T22 (PR #38, 2026-12-15):** every `direct` (CLI and MCP, via `api.direct_file`) logs a
+  line to `~/.local/state/director/work.jsonl` and keeps its plan in `plans/` (30 days).
+  `director learn work [--summary]` (first in the daily run, job `learn-work`, no tools): a
+  rule failing the first answer in 3 plans of 7 days asks the model; source `work:<plan id>`.
+  Rates a style and work lessons' before/after in `.git/director/work.json`. Live: a `direct`
+  of the generic sample from the clone wrote its line (1 answer, passed); `learn work` read
+  it (model not asked). Open MCP sessions log only after their `director mcp` restarts.
 - **T21 (PR #37, 2026-12-15, his word via the producer):** `director-learn.timer` daily 09:15
   (`Persistent=true`), relinked and restarted. The numbers round has a progress line a style
   (report, `--summary`, Monday message); the daily web round keeps at most 2 and gets the
