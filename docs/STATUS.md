@@ -1,9 +1,11 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-12).
+Handoff for the next session (updated 2026-12-15).
 
-- **Next step (2026-12-12):** none open here. T20 done (below); the beekeeper factory passes
-  its places file in its build step and assembly T21 reads `place` (their tasks).
+- **Next step (2026-12-15):** T22 (learn from its own work), then T23 (his word via the
+  producer). Open from T21: a live weekday run that keeps nothing and sends nothing (both
+  live runs on 2026-12-15 kept a lesson); watch the 09:15 runs in `journalctl --user -u
+  director-learn`.
 - **Gate:** 5, code. Tasks approved ("так" 2026-12-04, PR #4, checked against the
   producer's needs: T01-T06 first).
 - **Done:** T01 (PR #5, 2026-12-04): package, CLI `director --version`, ruff, mypy strict,
@@ -142,6 +144,14 @@ Handoff for the next session (updated 2026-12-12).
   (assembly's numbers, kept as rule params); line shots may pass the style's longest shot
   and are not held against `cut_rhythm`'s mean. New 002 plans in both styles pass assembly's
   timing at 17.6 s (`docs/acceptance.md`).
+- **T21 (PR #37, 2026-12-15, his word via the producer):** `director-learn.timer` daily 09:15
+  (`Persistent=true`), relinked and restarted. The numbers round has a progress line a style
+  (report, `--summary`, Monday message); the daily web round keeps at most 2 and gets the
+  topics of the last 7 days' lessons not to repeat. He hears the week on Mondays (kept,
+  dropped, rolled back, progress, broken days from `.git/director/days.jsonl`), on other days
+  only of a lesson kept or rolled back. Live 2026-12-15 (Tuesday, two runs from the clone):
+  each kept one craft note on a new topic (split edits; heightening the game) and sent one
+  short message; numbers: 20 reels, 1 from a plan, both styles 0 of 10.
 - **T20 (2026-12-12, his "так" to the producer's plan, factory ADR 013):** `--places <file>`
   on `direct` and `check` (MCP `places`, a path): YAML list of `{id, about}`; the abouts go
   into the prompt, so the model picks by meaning. `shotplan/v1.3` shot field `place` (an id);
