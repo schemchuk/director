@@ -281,3 +281,9 @@ reads the same `stats/v1` files as the producer.
 - **Done when:** the primitives are tested; the three ids leave the wanted file.
 - **Tests:** pass and fail per primitive; a script without a product marker is never failed.
 - **Order:** after T24.
+
+### T26 — The brain's free fallback takes jobs with tools too (his word 2026-12-15)
+- **Why:** the brain's T21 (brain PR #32): FreeLLMAPI now takes over jobs with tools too (write, WebSearch, WebFetch), when Claude is at its limit or logged out; his word 2026-12-15 «впровадити для всіх неуків в суміжних проектах».
+- **Change:** the pinned brain moves from d27a319 to b6da77d (`pyproject.toml`, `uv.lock`). Its web learning (`learn-web`, `skill-find`) stops failing on the limit.
+- **Accept:** the full suite passes on the new brain; the next job that meets Claude's limit goes on (trace in `~/.local/state/brain/fallback.jsonl`, `"path": "claude"`).
+- **Tests:** the suite itself (no network).
