@@ -32,8 +32,24 @@ in full, not as a diff):
 
 A new or changed rule or style must come with at least one new pass example and one new
 fail example of its own in the same lesson. Every example that exists must still meet its
-verdict after the lesson, or the lesson is dropped. A new check primitive is code: you
-cannot add one; say so in `notes` if the web suggests one.
+verdict after the lesson, or the lesson is dropped.
+
+## A check first, a note second
+
+For every idea, ask first: can one of the check primitives in the input check it, with its
+parameters? If so, the lesson is a rule (`knowledge/rules/<id>.yaml`) or a style tune (a
+style's `rules`), with its own pass and fail example, not a craft note: a note only asks,
+a rule holds every plan to it. A craft note is for what no primitive can check.
+
+A new rule is also run on the director's real plans of the last 7 days: it is dropped when
+it fails more than one of them, so the consumers' daily builds do not go into extra
+rewrites. Tighten in a small step that good plans already meet.
+
+When an idea needs a check no primitive has, write the craft note if it is worth one, and
+name the check in `wanted_checks`: `id` (3-64 lower-case letters, digits and dashes, the
+same id as in `knowledge/wanted-checks.yaml` when it is already listed there), `checks`
+(one sentence, in shot plan terms, what it would check, with its number as N) and `source`
+(the URL). A primitive is code: the producer reads that file and writes the task.
 
 ## How to write a lesson
 
@@ -54,4 +70,5 @@ cannot add one; say so in `notes` if the web suggests one.
 
 JSON that fits the answer schema: `candidates` (each with `id`, `title`, `source`,
 `reason`, `changes`; a change is `path` with `content`, or `path` with `delete: true`),
-and `notes`: a few sentences on what you searched and what you left out, in English.
+`wanted_checks` (may be empty), and `notes`: a few sentences on what you searched and what
+you left out, in English.

@@ -26,7 +26,7 @@ from typing import Any
 
 from brain.claude import Job
 
-from director import check, lessons, live, numbers, work
+from director import check, lessons, live, numbers, wanted, work
 from director.direct import Asker
 
 JOB = Job("learn-web", tools=("WebSearch", "WebFetch"), timeout=30 * 60)
@@ -74,6 +74,8 @@ class Round:
     minimum: int = MIN_REELS
     rates: list[str] = field(default_factory=list)  # work: first-answer pass a style (T22)
     work_lessons: list[str] = field(default_factory=list)  # work: before and 7 days after
+    wanted_new: list[str] = field(default_factory=list)  # web: checks first asked (T23)
+    wanted_again: list[str] = field(default_factory=list)  # web: checks asked again
 
     def count(self, state: str) -> int:
         return sum(r.state == state for r in self.results)
@@ -87,6 +89,8 @@ class Round:
             "minimum": self.minimum,
             "rates": self.rates,
             "work_lessons": self.work_lessons,
+            "wanted_new": self.wanted_new,
+            "wanted_again": self.wanted_again,
             "topic": self.topic,
             "notes": self.notes,
             "report": str(self.report_path) if self.report_path else None,
@@ -267,6 +271,10 @@ def learn_web(
     started = now()
     answer = asker.ask(JOB, task(root, topic, limit, started))
     done = Round(started, topic, _notes(answer), _results(answer, root, limit, apply, _url))
+    try:
+        done.wanted_new, done.wanted_again = wanted.add(root, wanted.asked(answer), started)
+    except wanted.WantedError as err:
+        done.notes += f" The wanted checks were not written: {err}"
     if write:
         done.report_path = _write(root, done)
     return done
@@ -431,6 +439,12 @@ def report(done: Round) -> str:
                 lines.append(f"  why: {r.problems[0]}")
             if r.warning:
                 lines.append(f"  note: {r.warning}")
+    if done.wanted_new or done.wanted_again:
+        lines += [
+            "",
+            f"Wanted checks ({wanted.PATH}): new {', '.join(done.wanted_new) or 'none'}; "
+            f"asked again {', '.join(done.wanted_again) or 'none'}.",
+        ]
     if done.notes:
         lines += ["", f"Notes: {done.notes}"]
     return "\n".join(lines) + "\n"

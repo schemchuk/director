@@ -77,6 +77,8 @@ def record(
         folder.mkdir(exist_ok=True)
         text = json.dumps(plan, ensure_ascii=False, indent=2) + "\n"
         (folder / f"{entry['plan_id']}.json").write_text(text, encoding="utf-8")
+        words = json.dumps(script, ensure_ascii=False, indent=2) + "\n"  # T23 checks it again
+        (folder / f"{entry['plan_id']}.script.json").write_text(words, encoding="utf-8")
         prune(at)
     except OSError as err:
         return f"the work log was not written: {err}"
@@ -115,6 +117,23 @@ def read(since: datetime, until: datetime | None = None) -> list[dict[str, Any]]
 
 def week(now: datetime) -> list[dict[str, Any]]:
     return read(now - timedelta(days=DAYS), now)
+
+
+def stored(now: datetime) -> list[tuple[str, Doc, Doc]]:
+    """The week's real plans with their scripts, as kept in `plans/` (T23); one whose copy
+    is gone or broken is left out."""
+    found = []
+    for e in week(now):
+        base = plans_dir() / str(e.get("plan_id"))
+        try:
+            plan = json.loads(base.with_name(base.name + ".json").read_text(encoding="utf-8"))
+            script = json.loads(
+                base.with_name(base.name + ".script.json").read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            continue
+        found.append((str(e["plan_id"]), plan, script))
+    return found
 
 
 def candidates(entries: list[dict[str, Any]], threshold: int = THRESHOLD) -> dict[str, list[str]]:

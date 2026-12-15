@@ -1,0 +1,23 @@
+# Checks the learning rounds asked for that no check primitive has (T23). A primitive is
+# code: the producer reads this file and writes the task in docs/03-tasks.md. Kept by
+# `director.wanted`: an entry is added once and counted on a repeat; lessons never write it.
+- id: product-early
+  checks: a shot that shows the product or brand starts within the first N seconds
+  source: https://support.google.com/google-ads/answer/14783551
+  first_asked: 2026-12-05
+  times: 1
+- id: closing-hold
+  checks: the last shot runs at least N seconds and is static or a slow push
+  source: https://support.google.com/google-ads/answer/14783551
+  first_asked: 2026-12-05
+  times: 1
+- id: name-with-picture
+  checks: a shot whose line names the product also shows it
+  source: https://support.google.com/google-ads/answer/14783551
+  first_asked: 2026-12-05
+  times: 1
+- id: loop-first-last-alike
+  checks: in a reel that loops, the last shot's size and frame match the first shot's
+  source: https://vidiq.com/blog/post/double-youtube-watch-time-looping-shorts
+  first_asked: 2026-12-14
+  times: 1
