@@ -28,7 +28,7 @@ import re
 import subprocess
 import sys
 import textwrap
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
@@ -36,7 +36,8 @@ from typing import Any
 
 import yaml
 
-from director import check, contracts, knowledge, live, resources
+from director import check, contracts, knowledge, live, resources, work
+from director.check import Doc
 
 ROOTS = ("knowledge", "examples")
 SUFFIXES = {".yaml", ".md", ".json"}
@@ -278,8 +279,39 @@ def commit_message(subject: str, body: str, trailers: dict[str, str]) -> str:
     return f"{subject}\n\n{lines}\n\n" + "".join(f"{k}: {v}\n" for k, v in trailers.items())
 
 
-def apply(lesson: Lesson, root: Path | None = None, suite: Suite = pytest_suite) -> Outcome:
-    """Apply one lesson: kept as one pushed commit if every test passes, else dropped."""
+CHECKED = ("knowledge/rules/", "knowledge/styles/")
+MOST_BROKEN = 1  # of the week's real plans a new rule may fail (T23)
+Stored = Sequence[tuple[str, Doc, Doc]]  # (plan id, plan, script)
+
+
+def _verdicts(root: Path, plans: Stored) -> dict[str, set[str]]:
+    """The rules each stored plan fails under the knowledge in `root` now, by plan id."""
+    folder = root / "knowledge"
+    base = knowledge.rules(folder / "rules")
+    styles = {s.id: s for s in knowledge.styles(folder / "styles", base)}
+    out = {}
+    for plan_id, plan, script in plans:
+        style = styles.get(str(plan.get("style")))
+        rules = style.ruleset(base) if style else base
+        out[plan_id] = {f.rule for f in check.run(plan, script, rules)}
+    return out
+
+
+def broken(before: dict[str, set[str]], root: Path, plans: Stored) -> list[str]:
+    """The stored plans that fail a rule now that they did not fail before the lesson."""
+    after = _verdicts(root, plans)
+    return [pid for pid, rules in after.items() if rules - before.get(pid, set())]
+
+
+def apply(
+    lesson: Lesson,
+    root: Path | None = None,
+    suite: Suite = pytest_suite,
+    plans: Stored | None = None,
+) -> Outcome:
+    """Apply one lesson: kept as one pushed commit if every test passes, else dropped.
+    A lesson that changes a rule or a style is also run on the week's real plans (`plans`,
+    default the work log's copies): it is dropped when it fails more than `MOST_BROKEN`."""
     root = root or default_root()
     remote = ready(root)
     if lesson.id in {e["id"] for e in history(root)}:
@@ -290,6 +322,10 @@ def apply(lesson: Lesson, root: Path | None = None, suite: Suite = pytest_suite)
             raise LessonError(f"{change.path} leads outside its folder")
         if change.content is None and not target.is_file():
             raise LessonError(f"{change.path} does not exist, it cannot be deleted")
+    checks = any(c.path.startswith(CHECKED) for c in lesson.changes)
+    if checks and plans is None:
+        plans = work.stored(datetime.now(UTC))
+    before = _verdicts(root, plans) if checks and plans else {}
     try:
         for change in lesson.changes:
             target = root / change.path
@@ -301,6 +337,13 @@ def apply(lesson: Lesson, root: Path | None = None, suite: Suite = pytest_suite)
         if not live.git(root, "status", "--porcelain"):
             raise LessonError(f"lesson {lesson.id!r} changes nothing")
         problems = _tests(root, suite)
+        if not problems and checks and plans:
+            ids = broken(before, root, plans)
+            if len(ids) > MOST_BROKEN:
+                problems = [
+                    f"it fails {len(ids)} of the {len(plans)} real plans of the last "
+                    f"{work.DAYS} days (at most {MOST_BROKEN}): {', '.join(ids)}"
+                ]
         if problems:
             _restore(root)
             _log_drop(root, lesson, problems)

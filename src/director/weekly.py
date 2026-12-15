@@ -22,7 +22,7 @@ from typing import Any
 
 from brain.claude import ClaudeError
 
-from director import bot, learn, lessons, live, numbers
+from director import bot, learn, lessons, live, numbers, wanted
 from director.direct import Asker
 
 LIMIT = 4000  # Telegram takes 4096 characters a message
@@ -41,6 +41,7 @@ class Week:
     failures: list[tuple[str, str]] = field(default_factory=list)  # (kind, why)
     recent: list[dict[str, Any]] = field(default_factory=list)  # learn.recent, 7 days
     broken_days: int = 0  # past runs of the 7 days with a failed round
+    wanted: list[str] = field(default_factory=list)  # checks first asked in 7 days (T23)
 
     @property
     def ok(self) -> bool:
@@ -68,6 +69,7 @@ class Week:
             "failures": [{"kind": k, "why": w} for k, w in self.failures],
             "recent": self.recent,
             "broken_days": self.broken_days,
+            "wanted": self.wanted,
             "send": worth_sending(self),
         }
 
@@ -125,6 +127,8 @@ def run(
         where = root or lessons.default_root()
         week.recent = learn.recent(where, week.at)
         week.broken_days = _days(where, week)
+        first = (week.at - timedelta(days=learn.RECENT_DAYS)).astimezone().date()
+        week.wanted = [f"{w.id}: {w.checks}" for w in wanted.since(where, first)]
     except live.LiveError as err:  # no checkout to read: the rounds above said so already
         if not week.failures:
             week.failures.append(("lessons", " ".join(str(err).split())))
@@ -222,6 +226,8 @@ def _monday(week: Week) -> list[str]:
     progress = _progress(week)
     if progress:
         lines += ["", "Цифри (урок із цифр, коли стиль набере свої):", *progress]
+    if week.wanted:
+        lines += ["", f"Нові перевірки, яких бракує ({wanted.PATH}):", *week.wanted]
     if week.broken_days:
         lines += ["", f"Днів зі збоєм за тиждень: {week.broken_days}."]
     for kind, why in week.failures:
