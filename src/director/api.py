@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-from director import check, contracts, direct, knowledge, lessons, live
+from director import check, contracts, direct, knowledge, lessons, live, work
 
 
 class InputError(Exception):
@@ -138,7 +138,14 @@ def direct_file(
     result = direct.direct(script, style_id, asker, contract=str(contract), extra=extra)
     if out is not None:
         out.write_text(json.dumps(result.plan, ensure_ascii=False, indent=2) + "\n", "utf-8")
-    return Directed(result, warning)
+    flags = {
+        "avoid": list(avoid_text),
+        "sounds": list(sounds_text),
+        "moves": list(moves_text),
+        "places": str(places_path) if places_path else None,
+    }
+    logged = work.record(result, script, flags, script_path)  # T22: its own work
+    return Directed(result, "; ".join(w for w in (warning, logged) if w) or None)
 
 
 def kept_lessons() -> list[dict[str, Any]]:

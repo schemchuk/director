@@ -58,12 +58,13 @@ def test_monday_tells_the_week_with_progress(repo: Path, tmp_path: Path) -> None
     asker = ByJob(web())
     monday = _day(0)
     week = weekly.run(asker, repo, config=config, apply=apply, now=lambda: monday)
-    assert week.ok and week.monday and [r.kind for r in week.rounds] == ["numbers", "web"]
+    assert week.ok and week.monday
+    assert [r.kind for r in week.rounds] == ["work", "numbers", "web"]
     assert asker.asked == ["learn-web"]  # below the sample the numbers model is not asked
-    numbers_round = week.rounds[0]
+    numbers_round = week.rounds[1]
     assert numbers_round.progress == {"action-ad": 0, "lively-comedy": 3}
     assert "lively-comedy: 3 of 10 reels with a plan and a curve" in learn.report(numbers_round)
-    web_round = week.rounds[1]  # at most 2 a day: the rest of the answer is over the limit
+    web_round = week.rounds[2]  # at most 2 a day: the rest of the answer is over the limit
     assert [r.state for r in web_round.results] == ["kept", "kept", *["refused"] * 3]
     assert weekly.worth_sending(week)
     text = weekly.message(week)
@@ -129,13 +130,13 @@ def test_broken_days_are_counted_for_monday(repo: Path, tmp_path: Path) -> None:
 def test_a_failed_round_is_named_and_the_other_runs(repo: Path, tmp_path: Path) -> None:
     missing = tmp_path / "none.toml"
     week = weekly.run(ByJob({}), repo, config=missing, apply=apply)
-    assert not week.ok and week.rounds == []
+    assert not week.ok and [r.kind for r in week.rounds] == ["work"]  # no work: not asked
     assert [k for k, _ in week.failures] == ["numbers", "web"]
     text = weekly.message(week)
     assert "З цифр: збій" in text and "З інтернету: збій" in text and "timed out" in text
     week = weekly.run(ByJob(web()), repo, config=missing, apply=apply)
     assert [k for k, _ in week.failures] == ["numbers"]
-    assert [r.kind for r in week.rounds] == ["web"]
+    assert [r.kind for r in week.rounds] == ["work", "web"]
 
 
 def test_long_message_fits_one_telegram_message(repo: Path, tmp_path: Path) -> None:

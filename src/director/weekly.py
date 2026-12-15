@@ -1,9 +1,9 @@
 """The daily round of learning (T13, T21, spec F6, F8): numbers first, then the web.
 
-`director learn` with no source runs the numbers round (T11) and then the web round (T10)
-in the live clone, each on its own: a round that fails is named and the next one still
-runs. Both write their full reports into the git folder as before; each run adds a line to
-`.git/director/days.jsonl`.
+`director learn` with no source runs the round of its own work (T22), the numbers round
+(T11) and then the web round (T10) in the live clone, each on its own: a round that fails
+is named and the next one still runs. Each writes its full report into the git folder;
+each run adds a line to `.git/director/days.jsonl`.
 
 He hears of it through the director bot (T12), in Ukrainian: on Mondays the week (kept,
 dropped and rolled back in 7 days, the numbers' progress a style, the days a round broke);
@@ -26,7 +26,7 @@ from director import bot, learn, lessons, live, numbers
 from director.direct import Asker
 
 LIMIT = 4000  # Telegram takes 4096 characters a message
-KINDS = {"numbers": "З цифр", "web": "З інтернету"}
+KINDS = {"work": "З власної роботи", "numbers": "З цифр", "web": "З інтернету"}
 FAILS = (lessons.LessonError, live.LiveError, numbers.NumbersError, ClaudeError)
 DAY = timedelta(days=1)
 
@@ -87,10 +87,17 @@ def run(
     apply: learn.Apply | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> Week:
-    """The numbers round, then the web round; a failure in one does not stop the other.
+    """Its own work (T22), the numbers round, then the web round; a failure in one does not
+    stop the next.
     The web round keeps at most `learn.DAILY_WEB` lessons unless `limit` says otherwise."""
     week = Week(now())
     steps: list[tuple[str, Callable[[], learn.Round]]] = [
+        (
+            "work",
+            lambda: learn.learn_work(
+                asker, root, limit=limit or learn.MAX_CANDIDATES, apply=apply, now=now
+            ),
+        ),
         (
             "numbers",
             lambda: learn.learn_numbers(
@@ -157,6 +164,23 @@ def _progress(week: Week) -> list[str]:
     ]
 
 
+def _rates(week: Week) -> list[str]:
+    done = next((r for r in week.rounds if r.kind == "work"), None)
+    if done is None or not done.rates:
+        return []
+    lines = ["Перша відповідь проходить (вчора, 7 днів):"]
+    lines += [
+        x.replace(": yesterday ", ": вчора ").replace(", 7 days ", ", 7 днів ") for x in done.rates
+    ]
+    lines += [
+        x.replace(": before ", ": до уроку ")
+        .replace(", after 7 days ", ", через 7 днів ")
+        .replace("waits until", "чекає до")
+        for x in done.work_lessons
+    ]
+    return lines
+
+
 def _kept(r: learn.Result) -> list[str]:
     return [f"+ {r.title}", f"  джерело: {r.source}", f"  відкат: {r.rollback}"]
 
@@ -169,6 +193,8 @@ def _day(week: Week) -> list[str]:
         lines.append(f"↩ відкочено: {e['title']}")
     if len(lines) == 1:  # a quiet day: this text goes only to the journal
         lines = [f"Режисер, {week.at:%Y-%m-%d}: нового уроку немає, нічого не відкочено."]
+    rates = _rates(week)
+    lines += ["", *rates] if rates else []
     for kind, why in week.failures:
         lines.append(f"{KINDS.get(kind, kind)}: збій. {why}")
     return lines
@@ -190,6 +216,9 @@ def _monday(week: Week) -> list[str]:
     for e in dropped:
         why = f": {e['problems'][0]}" if e.get("problems") else ""
         lines.append(f"- {e['title']}{why}")
+    rates = _rates(week)
+    if rates:
+        lines += ["", *rates]
     progress = _progress(week)
     if progress:
         lines += ["", "Цифри (урок із цифр, коли стиль набере свої):", *progress]

@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 from brain.claude import ClaudeError
@@ -23,6 +24,7 @@ from director import (
     resources,
     skills,
     weekly,
+    work,
 )
 
 AVOID_HELP = "keep these out of the plan, e.g. angle:overhead,pov or move:crane,orbit (repeatable)"
@@ -78,10 +80,10 @@ def build_parser() -> argparse.ArgumentParser:
     back.add_argument("--json", action="store_true", help="print the outcome as JSON")
     study = commands.add_parser(
         "learn",
-        help="learn: numbers, then the web, told to him when worth it (or one source)",
-        description="With no source: the daily round (numbers, then the web) in the clone "
-        "lessons go into; through the director bot he hears the week on Mondays, and on other "
-        "days only of a lesson kept or rolled back.",
+        help="learn: its work, numbers, the web, told to him when worth it (or one source)",
+        description="With no source: the daily round (its own work, the numbers, the web) in "
+        "the clone lessons go into; through the director bot he hears the week on Mondays, "
+        "and on other days only of a lesson kept or rolled back.",
     )
     study.add_argument("--topic", help="for the web round: what to look for")
     study.add_argument(
@@ -100,6 +102,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--limit", type=int, default=learn.MAX_CANDIDATES, help="most candidates a round"
     )
     web.add_argument("--json", action="store_true", help="print the round as JSON")
+    own = source.add_parser(
+        "work", help="learn from its own work: the last 7 days of direct (no tools)"
+    )
+    own.add_argument(
+        "--limit", type=int, default=learn.MAX_CANDIDATES, help="most candidates a round"
+    )
+    own.add_argument(
+        "--summary", action="store_true", help="print the week's work; no model, no lesson"
+    )
+    own.add_argument("--json", action="store_true", help="print the round as JSON")
     nums = source.add_parser(
         "numbers", help="learn from platform numbers and the producer's findings (no tools)"
     )
@@ -334,10 +346,16 @@ def _learn(
     if args.source is None:
         return _week(args, asker, apply, chat)
     try:
-        if args.source == "numbers" and args.summary:
+        if args.source == "work" and args.summary:
+            at = datetime.now(UTC)
+            print(work.summary(work.week(at), at))
+            return 0
+        if args.source == "work":
+            done = learn.learn_work(asker, limit=args.limit, apply=apply)
+        elif args.source == "numbers" and args.summary:
             print(numbers.summary(learn.read_numbers(lessons.default_root(), args.producer)))
             return 0
-        if args.source == "numbers":
+        elif args.source == "numbers":
             done = learn.learn_numbers(asker, config=args.producer, limit=args.limit, apply=apply)
         else:
             done = learn.learn_web(asker, topic=args.topic, limit=args.limit, apply=apply)
