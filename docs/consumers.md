@@ -54,6 +54,29 @@ When your lines are voiced, give each line's `length_s` (seconds, `script/v1.1`)
 voiced reel's length as `target.length_s`: the rule `line-fits` then keeps every line's
 shots at least as long as the line.
 
+### A long episode (T27)
+
+A script of 4-6 minutes that tells one story carries `parts` (`script/v1.3`): in order, an
+`opening`, `moment`s, `bridge`s and a `finale`, each with the ids of its beats; the parts hold
+every beat once, in the beats' order. Direct it in the style `lively-comedy-long`. The plan
+(`shotplan/v1.4`) carries `parts` (each part's `start_s` and `length_s`, for chapters) and
+`breaks` (a natural break every 1.5-3 minutes, always where a part starts: a mid-roll may go
+there). The style's checks hold in each part (its own hook, its payoff near its end), no
+stretch of a part keeps one size and angle past 90 s.
+
+A moment kept from a released reel names that reel's script id as `reel`. Give the reel's
+stored plan and its script, and the part keeps the reel's shots as they are:
+
+```sh
+$D direct week/script.json --style lively-comedy-long \
+  --reuse reels/r13/plan.json reels/r13/script.json --out week/plan.json
+```
+
+The reel's lines are found in the part by speaker and text, so keep them as released; a
+reel line the part lacks, or a line or payoff of the part the reel's shots lack, is bad input
+(exit 2). The reel's last `end` or loop `match_cut` becomes a `cut`, and the whole plan is
+timed again around the kept shots. MCP: `reuse: [{"plan": ..., "script": ...}]`.
+
 ## From a Claude Code session: the plugin
 
 The plugin `director` (this repo's `plugin/`, marketplace `.claude-plugin/marketplace.json`)

@@ -10,6 +10,8 @@ from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from director import parts
+
 Doc = dict[str, Any]
 
 
@@ -216,12 +218,16 @@ def total_length(
     return problems
 
 
+def _hooks(beats: list[Doc]) -> list[str]:
+    hooks = [b["id"] for b in beats if b.get("role") == "hook"]
+    return hooks or [beats[0]["id"]]
+
+
 @primitive
-def hook_first(plan: Doc, script: Doc) -> list[Problem]:
+def hook_first(plan: Doc, script: Doc, *, per_part: bool = False) -> list[Problem]:
     """The first shot starts at 0 s and shows the hook beat (role `hook`; with none, the
-    first beat)."""
-    hooks = [b["id"] for b in script["beats"] if b.get("role") == "hook"]
-    hooks = hooks or [script["beats"][0]["id"]]
+    first beat). With `per_part`, each part of a long script (T27) opens on its own hook."""
+    hooks = _hooks(script["beats"])
     first = plan["shots"][0]
     problems = []
     if first["start_s"] != 0:
@@ -233,6 +239,11 @@ def hook_first(plan: Doc, script: Doc) -> list[Problem]:
                 f"the first shot shows beat {first['beat_id']}, not the hook {_ids(hooks)}",
             )
         )
+    for part, shots in parts.spans(plan, script)[1:] if per_part else []:
+        hooks = _hooks(parts.sub_script(script, part)["beats"])
+        if shots and shots[0]["beat_id"] not in hooks:
+            why = f"part {part['id']} opens on beat {shots[0]['beat_id']}, not its hook"
+            problems.append(Problem(shots[0]["id"], f"{why} {_ids(hooks)}"))
     return problems
 
 
@@ -340,12 +351,25 @@ def loop_match(plan: Doc, script: Doc) -> list[Problem]:
 
 
 @primitive
-def payoff_near_end(plan: Doc, script: Doc, *, last: int = 2) -> list[Problem]:
+def payoff_near_end(
+    plan: Doc, script: Doc, *, last: int = 2, per_part: bool = False
+) -> list[Problem]:
     """The biggest laugh ends the reel: the last shot that shows a silent payoff of the
     script is among the plan's last `last` shots, so only its reaction follows. A payoff
-    shown in no shot is left to `payoff_has_shot`."""
+    shown in no shot is left to `payoff_has_shot`. With `per_part`, the same holds in each
+    part of a long script (T27) for its own payoffs."""
+    if per_part and parts.of(script):
+        return [
+            problem
+            for part, shots in parts.spans(plan, script)
+            if shots
+            for problem in _payoff_near_end(shots, parts.sub_script(script, part), last)
+        ]
+    return _payoff_near_end(plan["shots"], script, last)
+
+
+def _payoff_near_end(shots: list[Doc], script: Doc, last: int) -> list[Problem]:
     payoffs = {a["id"] for a in _events(script, "action") if a.get("payoff", False)}
-    shots = plan["shots"]
     showing = [n for n, s in enumerate(shots) if payoffs & set(s.get("action_ids", []))]
     if not showing:
         return []
@@ -360,6 +384,78 @@ def payoff_near_end(plan: Doc, script: Doc, *, last: int = 2) -> list[Problem]:
             f"after it only {last - 1} reaction shot(s) and the end",
         )
     ]
+
+
+@primitive
+def held_frame(plan: Doc, script: Doc, *, max_s: float = 90.0) -> list[Problem]:
+    """No stretch of shots in one part (in the whole plan, for a script without parts)
+    keeps one size and one angle longer than `max_s`: a long story still changes the
+    frame."""
+    groups = [shots for _, shots in parts.spans(plan, script)] or [plan["shots"]]
+    problems = []
+    for shots in groups:
+        run: list[Doc] = []
+        for shot in [*shots, None]:
+            if run and shot and (shot["size"], shot["angle"]) == (run[0]["size"], run[0]["angle"]):
+                run.append(shot)
+                continue
+            held = sum(s["length_s"] for s in run)
+            if held > max_s + _EPSILON_S:
+                problems.append(
+                    Problem(
+                        run[0]["id"],
+                        f"{held:g} s in {run[0]['size']} at {run[0]['angle']} angle "
+                        f"({_ids(s['id'] for s in run)}); change the size or angle by {max_s:g} s",
+                    )
+                )
+            run = [shot] if shot else []
+    return problems
+
+
+@primitive
+def breaks_between_parts(
+    plan: Doc, script: Doc, *, min_s: float = 90.0, max_s: float = 180.0
+) -> list[Problem]:
+    """A long plan (a script with parts, T27) marks a natural break every `min_s` to
+    `max_s` seconds, each where a part starts, never in a line or a joke: from the start to
+    the first break and between two breaks runs `min_s` to `max_s`, after the last break to
+    the end at most `max_s`. A script without parts is not judged."""
+    spans = parts.spans(plan, script)
+    if not spans:
+        return []
+    starts = {part["id"]: shots[0]["start_s"] for part, shots in spans if shots}
+    first = spans[0][0]["id"]
+    problems, marks = [], [0.0]
+    for brk in plan.get("breaks", []):
+        part, at = brk["part_id"], brk["at_s"]
+        if part == first or part not in starts:
+            problems.append(Problem(None, f"a break before part {part}, which opens no stretch"))
+        elif abs(at - starts[part]) > _EPSILON_S:
+            problems.append(
+                Problem(
+                    None,
+                    f"the break at {at:g} s is not where part {part} starts "
+                    f"({starts[part]:g} s); a break never falls in a line or a joke",
+                )
+            )
+        else:
+            marks.append(float(at))
+    marks = sorted(marks) + [float(plan["length_s"])]
+    for n, (begin, end) in enumerate(zip(marks, marks[1:], strict=False)):
+        run = end - begin
+        if run > max_s + _EPSILON_S:
+            problems.append(
+                Problem(
+                    None,
+                    f"{begin:g}-{end:g} s runs {run:g} s without a break; "
+                    f"mark one where a part starts by {max_s:g} s",
+                )
+            )
+        elif n < len(marks) - 2 and run < min_s - _EPSILON_S:
+            problems.append(
+                Problem(None, f"{begin:g}-{end:g} s runs {run:g} s; breaks come {min_s:g} s apart")
+            )
+    return problems
 
 
 def _products(script: Doc) -> dict[str, list[str]]:

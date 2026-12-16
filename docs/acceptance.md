@@ -130,3 +130,13 @@ kitchen). The same script with its context changed to "deep winter, down under t
 the jars" and no place named: passes on the first answer, all six shots in `cellar`. Without
 `--places` the plan carries no `place` and keeps its old minor; the sample plan and the old
 plans still pass.
+
+## T27: a long episode (2026-12-16)
+
+The fake long script `examples/long/script.json` (opening, six moments, five bridges, a
+finale; 260 s, generic cast) directed in `lively-comedy-long` with `--reuse` of the reel plan
+`examples/long/reel-002.plan.json` for moment `m2`, real model, dev checkout: passes on the
+first answer, `shotplan/v1.4`, 94 shots, 256 s, 13 parts with their starts and lengths, one
+break before `m4` at 132 s (a part's start), `m2` holding the reel's six shots as they are
+(`from_plan` set). Without `parts` a plan keeps its old minor; the sample and old plans still
+pass.

@@ -19,6 +19,9 @@ The director plans shots; it renders nothing. Its tools come from the MCP server
    (`shotplan/v1.1`) from that list only. When the project keeps a places file (YAML, a list
    of `id` and `about`), pass its absolute path as `places`: every shot then gets a `place`
    from it (`shotplan/v1.3`), picked by the script.
+   A long episode (4-6 min, script `parts`: opening, moments, bridges, finale) goes to the
+   style `lively-comedy-long`; for each moment kept from a released reel pass that reel's
+   stored plan and script as `reuse` (`[{"plan": ..., "script": ...}]`).
 4. **Direct.** Call `direct` with the absolute script path, `style`, `avoid`, `sounds`, `moves`, `places`, and `out` for
    the plan file. It takes minutes: up to three model answers, each checked.
 5. **Verdict.** `ok: true`: hand the `out` file to the assembly. `ok: false`: show him the

@@ -27,7 +27,9 @@ plan you already have. `avoid` keeps values out of the plan, e.g. "angle:overhea
 every sound in the plan is then one of them. `moves` gives the project's movement ids
 (walk, head_shake, ...): a shot's `moves` are then only from them. `places` is the path of
 the project's places file (YAML list of `{id, about}`): every shot then gets a `place` from
-it, picked by the script. Give file paths as absolute paths.
+it, picked by the script. A long script (4-6 min, `parts`: opening, moments, bridges,
+finale) goes to the style `lively-comedy-long`; `reuse` gives the stored plans of the reels
+its moments were kept from. Give file paths as absolute paths.
 """
 
 READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -101,6 +103,7 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
         sounds: list[str] | None = None,
         moves: list[str] | None = None,
         places: str | None = None,
+        reuse: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
         """Turn a script file (`script/v1`) into a checked shot plan. Takes minutes.
 
@@ -113,6 +116,9 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
           (who, move) are only from them. Without it the plan has no `moves`.
         places: the project's places file (YAML, `{id, about}` each); every shot gets a
           `place` from it, picked by the script. Without it the plan has no `place`.
+        reuse: for a long script with parts, reels whose stored plans its moments keep, each
+          {"plan": <reel plan file>, "script": <reel script file>}; the part whose `reel` is
+          that script's id gets the plan's shots as they are.
         Returns ok, tries, the plan and its failures (empty when ok); `warning` if the live
         clone could not pull and ran on the knowledge it had.
         """
@@ -128,6 +134,7 @@ def build(asker: Callable[[], direct.Asker] = direct.claude) -> MCPServer:
                 sounds or [],
                 moves or [],
                 _path(places) if places else None,
+                [(_path(r["plan"]), _path(r["script"])) for r in reuse or []],
             )
         )
         result = directed.direction.as_dict()

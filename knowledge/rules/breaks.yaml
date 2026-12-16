@@ -1,0 +1,10 @@
+# A long episode (T27) has natural breaks, where a mid-roll ad may go later.
+opt_in: true
+primitive: breaks_between_parts
+params:
+  min_s: 90
+  max_s: 180
+reason: >-
+  A long episode gets a natural break every 1.5-3 minutes, where a mid-roll may go later.
+  A break comes only where a part starts, never in a line or a joke: list the parts a break
+  comes before in `breaks`. Judged only for a script with parts; on in a long style.

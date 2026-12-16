@@ -71,6 +71,31 @@
       "type": "array",
       "minItems": 1,
       "items": { "$ref": "#/$defs/beat" }
+    },
+    "parts": {
+      "description": "A long script told in parts (since script/v1.3): opening, moments, bridges, finale, in order. Each part holds some beats in the beats' order, and the parts cover every beat once. A plan of such a script keeps each part's own hook and payoff and marks its breaks between parts. Old readers skip it.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "beats"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "kind": { "type": "string", "enum": ["opening", "moment", "bridge", "finale"] },
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "beats": {
+            "description": "The beat ids of this part, in order.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/id" }
+          },
+          "reel": {
+            "description": "For a moment kept from a reel: the id of that reel's script. The caller may give that reel's stored plan to reuse for this part.",
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
     }
   },
   "$defs": {

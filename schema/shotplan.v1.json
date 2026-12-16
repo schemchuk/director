@@ -30,6 +30,35 @@
       "type": "array",
       "minItems": 1,
       "items": { "$ref": "#/$defs/shot" }
+    },
+    "parts": {
+      "description": "For a script with parts (since shotplan/v1.4): where each part starts and how long it runs, in order, for chapters. `from_plan` names the reel plan whose shots a part reuses. Old readers skip it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "start_s", "length_s"],
+        "properties": {
+          "id": { "description": "A part id of the script.", "$ref": "#/$defs/id" },
+          "kind": { "type": "string", "enum": ["opening", "moment", "bridge", "finale"] },
+          "start_s": { "type": "number", "minimum": 0 },
+          "length_s": { "type": "number", "exclusiveMinimum": 0 },
+          "from_plan": { "$ref": "#/$defs/id" }
+        }
+      }
+    },
+    "breaks": {
+      "description": "Natural breaks of a long plan (since shotplan/v1.4), where a mid-roll may go: each at the start of a part, never inside a line or a joke. Old readers skip it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["part_id", "at_s"],
+        "properties": {
+          "part_id": { "description": "The part the break comes before.", "$ref": "#/$defs/id" },
+          "at_s": { "type": "number", "minimum": 0 }
+        }
+      }
     }
   },
   "$defs": {

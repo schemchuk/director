@@ -17,7 +17,7 @@ from typing import Any, Protocol
 
 from brain.claude import Claude, Job
 
-from director import check, contracts, knowledge
+from director import check, contracts, knowledge, parts
 from director.check import Doc, Failure, Rule
 from director.resources import data_dir
 
@@ -63,8 +63,11 @@ def plan_id(script: Doc, style: str, now: datetime) -> str:
     return f"plan-{script['id']}-{style}-{now.strftime('%Y%m%dT%H%M%SZ')}"
 
 
-def minor(shots: list[Doc]) -> str:
-    """The lowest v1 minor that holds these shots; old readers skip what came later."""
+def minor(shots: list[Doc], long: bool = False) -> str:
+    """The lowest v1 minor that holds these shots (and, with `long`, a plan's `parts` and
+    `breaks`); old readers skip what came later."""
+    if long:
+        return "v1.4"  # parts and breaks of a long plan came with the fourth minor
     if any("place" in shot for shot in shots):
         return "v1.3"  # a shot's `place` came with the third minor
     moves = [m for shot in shots for m in shot.get("moves", [])]
@@ -75,15 +78,31 @@ def minor(shots: list[Doc]) -> str:
     return "v1"
 
 
+@dataclass(frozen=True)
+class Kept:
+    """A part of a long script kept from a reel: its reel plan's shots, re-addressed."""
+
+    part: str
+    plan_id: str
+    shots: list[Doc]
+
+
 def build_plan(
-    answer: dict[str, Any], script: Doc, style: str, contract: str, now: datetime
+    answer: dict[str, Any],
+    script: Doc,
+    style: str,
+    contract: str,
+    now: datetime,
+    kept: tuple[Kept, ...] = (),
 ) -> Doc:
-    """The model's shots inside a whole plan. The length is where the last shot ends."""
-    shots = answer["shots"]
+    """The model's shots inside a whole plan, kept parts spliced in. The length is where the
+    last shot ends. A script with parts gets the plan's `parts` and `breaks`."""
+    shots = parts.splice(answer["shots"], script, {k.part: k.shots for k in kept})
     last = shots[-1]
+    long = bool(parts.of(script))
     if contract == "shotplan/v1":
-        contract = f"shotplan/{minor(shots)}"
-    return {
+        contract = f"shotplan/{minor(shots, long)}"
+    plan = {
         "contract": contract,
         "id": plan_id(script, style, now),
         "script_id": script["id"],
@@ -93,6 +112,9 @@ def build_plan(
         "format": dict(script["target"]["format"]),
         "shots": shots,
     }
+    if long:
+        parts.stamp(plan, script, answer.get("breaks", []), {k.part: k.plan_id for k in kept})
+    return plan
 
 
 def judge(plan: Doc, script: Doc, rules: list[Rule]) -> list[Failure]:
@@ -116,11 +138,12 @@ def task(
     rules: list[Rule],
     notes: list[knowledge.CraftNote],
     last: tuple[Doc, list[Failure]] | None = None,
+    kept: tuple[Kept, ...] = (),
 ) -> str:
     """The input of the job: style, rules, craft, the script and, on a rewrite, the last
     plan with its failures."""
     target = script["target"]
-    parts = [
+    text = [
         f"# Style: {style.name} (`{style.id}`)",
         style.summary,
         f"Pace: {style.pace}",
@@ -136,15 +159,44 @@ def task(
         "# Script",
         "```json\n" + json.dumps(script, ensure_ascii=False, indent=2) + "\n```",
     ]
+    text += _long(script, kept)
     if last is not None:
         plan, failures = last
-        parts += [
+        answer: Doc = {"shots": plan["shots"]}
+        if "breaks" in plan:
+            answer["breaks"] = [b["part_id"] for b in plan["breaks"]]
+        text += [
             "# Your last plan",
-            "```json\n" + json.dumps({"shots": plan["shots"]}, ensure_ascii=False) + "\n```",
+            "```json\n" + json.dumps(answer, ensure_ascii=False) + "\n```",
             "# Why it failed",
             "\n".join(f"- {f}" for f in failures),
         ]
-    return "\n\n".join(parts) + "\n"
+    return "\n\n".join(text) + "\n"
+
+
+def _long(script: Doc, kept: tuple[Kept, ...]) -> list[str]:
+    """For a script with parts: the parts in order and the parts kept from reels."""
+    told = parts.of(script)
+    if not told:
+        return []
+    text = [
+        "# Parts",
+        "A long script: direct it part by part (see `breaks` in the rules).\n"
+        + "\n".join(
+            f"- `{p['id']}` ({p['kind']}): beats {', '.join(p['beats'])}"
+            + (f"; kept from reel `{p['reel']}`" if "reel" in p else "")
+            for p in told
+        ),
+    ]
+    for k in kept:
+        length = sum(s["length_s"] for s in k.shots)
+        text += [
+            f"# Part `{k.part}` is kept from its reel",
+            f"These {len(k.shots)} shots ({length:g} s) go into the plan as they are. Write no "
+            "shot for this part; leave it its seconds between the parts around it.\n"
+            "```json\n" + json.dumps(k.shots, ensure_ascii=False) + "\n```",
+        ]
+    return text
 
 
 def direct(
@@ -156,17 +208,19 @@ def direct(
     tries: int = MAX_TRIES,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     extra: tuple[Rule, ...] = (),
+    kept: tuple[Kept, ...] = (),
 ) -> Direction:
     """Direct a valid script in a style: ask, judge, ask again with the failures.
-    `extra`: rules of this call only, such as the caller's `avoid`."""
+    `extra`: rules of this call only, such as the caller's `avoid`. `kept`: parts of a long
+    script kept from reels (see `parts.readdress`)."""
     style = knowledge.style(style_id)
     rules = style.ruleset(knowledge.rules()) + list(extra)
     notes = knowledge.craft()
     last: tuple[Doc, list[Failure]] | None = None
     history: list[list[Failure]] = []
     for attempt in range(1, tries + 1):
-        answer = asker.ask(JOB, task(script, style, rules, notes, last))
-        plan = build_plan(answer, script, style.id, contract, now())
+        answer = asker.ask(JOB, task(script, style, rules, notes, last, kept))
+        plan = build_plan(answer, script, style.id, contract, now(), kept)
         failures = judge(plan, script, rules)
         history.append(failures)
         if not failures:

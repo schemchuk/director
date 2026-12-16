@@ -1,0 +1,40 @@
+{
+  "contract": "script/v1.1",
+  "id": "reel-002",
+  "title": "The day of the hose",
+  "language": "en",
+  "style": "lively-comedy",
+  "target": {"length_s": 14, "format": {"aspect": "9:16"}},
+  "cast": [
+    {"id": "a", "description": "A neighbour who keeps the street in order."},
+    {"id": "b", "description": "The neighbour across the road, proud of the best garden on the street."},
+    {"id": "c", "description": "The shopkeeper who hears everything."}
+  ],
+  "beats": [
+    {
+      "id": "rb1",
+      "role": "hook",
+      "summary": "The hose is gone.",
+      "events": [
+        {"kind": "line", "id": "r1", "speaker": "a", "text": "Where is the hose?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "rb2",
+      "role": "build",
+      "summary": "Blame.",
+      "events": [
+        {"kind": "line", "id": "r2", "speaker": "b", "text": "I never touched the hose.", "length_s": 2.0},
+        {"kind": "line", "id": "r3", "speaker": "c", "text": "Then who sold me the hose this morning?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "rb3",
+      "role": "payoff",
+      "summary": "The answer.",
+      "events": [
+        {"kind": "action", "id": "r4", "who": ["a", "b"], "text": "The hose sprays b's trousers as he bends over it.", "payoff": true}
+      ]
+    }
+  ]
+}

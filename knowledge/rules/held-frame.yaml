@@ -1,0 +1,8 @@
+# A long episode (T27) still changes the frame: a part never sits in one size and angle.
+opt_in: true
+primitive: held_frame
+params:
+  max_s: 90
+reason: >-
+  Over minutes a frame that never changes size or angle turns into a lecture. In each part,
+  no stretch of shots keeps one size and one angle longer than 90 s.
