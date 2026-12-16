@@ -1,0 +1,52 @@
+{
+  "plan": {
+    "contract": "shotplan/v1.4",
+    "id": "plan-tiny-long",
+    "script_id": "tiny-long",
+    "style": "lively-comedy-long",
+    "length_s": 240.0,
+    "format": {"aspect": "9:16"},
+    "shots": [
+      {"id": "s1", "beat_id": "t1", "start_s": 0.0, "length_s": 100, "size": "medium", "angle": "eye", "move": "static", "frame": [{"who": "a", "where": "center"}], "action": "Scene.", "transition": "cut"},
+      {"id": "s2", "beat_id": "t2", "start_s": 100.0, "length_s": 100, "size": "close", "angle": "eye", "move": "static", "frame": [{"who": "a", "where": "center"}], "action": "Scene.", "transition": "cut"},
+      {"id": "s3", "beat_id": "t3", "start_s": 200.0, "length_s": 40, "size": "medium", "angle": "eye", "move": "static", "frame": [{"who": "a", "where": "center"}], "action": "Scene.", "transition": "cut"}
+    ],
+    "breaks": []
+  },
+  "script": {
+    "contract": "script/v1.3",
+    "id": "tiny-long",
+    "target": {"length_s": 240, "format": {"aspect": "9:16"}},
+    "cast": [
+      {"id": "a"}
+    ],
+    "beats": [
+      {
+        "id": "t1",
+        "summary": "Part 1.",
+        "events": [
+          {"kind": "action", "id": "x1", "text": "Scene 1."}
+        ]
+      },
+      {
+        "id": "t2",
+        "summary": "Part 2.",
+        "events": [
+          {"kind": "action", "id": "x2", "text": "Scene 2."}
+        ]
+      },
+      {
+        "id": "t3",
+        "summary": "Part 3.",
+        "events": [
+          {"kind": "action", "id": "x3", "text": "Scene 3."}
+        ]
+      }
+    ],
+    "parts": [
+      {"id": "p1", "kind": "opening", "beats": ["t1"]},
+      {"id": "p2", "kind": "moment", "beats": ["t2"]},
+      {"id": "p3", "kind": "finale", "beats": ["t3"]}
+    ]
+  }
+}

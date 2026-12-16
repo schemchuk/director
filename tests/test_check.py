@@ -346,3 +346,91 @@ def test_a_script_with_a_product_is_valid() -> None:
     script["cast"][-1]["product"] = {"names": []}
     with pytest.raises(contracts.ContractError):
         contracts.validate(script, "script")
+
+
+# T27: a long episode told in parts.
+LONG = ROOT / "examples" / "long"
+EPISODE = next(e for e in knowledge.examples("lively-comedy-long", kind="styles") if e.passes)
+
+
+def _episode() -> tuple[check.Doc, check.Doc]:
+    return json.loads(json.dumps(EPISODE.plan)), EPISODE.script
+
+
+def _rule(rule_id: str) -> check.Rule:
+    return next(r for r in RULES if r.id == rule_id)
+
+
+def test_the_long_episode_passes_its_style_and_fails_the_short_one() -> None:
+    plan, script = _episode()
+    long = knowledge.style("lively-comedy-long").ruleset(RULES)
+    assert check.run(plan, script, long) == []
+    assert {"breaks", "held-frame"} <= {r.id for r in long}
+    assert not {"breaks", "held-frame"} & {
+        r.id for r in knowledge.style("lively-comedy").ruleset(RULES)
+    }  # opt-in: short reels are not told about parts
+
+
+def test_a_long_part_without_a_change_of_size_or_angle_fails() -> None:
+    plan, script = _episode()
+    part = next(p for p in plan["parts"] if p["kind"] == "bridge")
+    beats = set(next(p for p in script["parts"] if p["id"] == part["id"])["beats"])
+    held = [s for s in plan["shots"] if s["beat_id"] in beats]
+    for shot in held:
+        shot.update(size="medium", angle="eye", length_s=shot["length_s"] * 4)
+    failures = check.run(plan, script, [_rule("held-frame")])
+    assert [f.shot for f in failures] == [held[0]["id"]]
+    assert "change the size or angle by 90 s" in failures[0].why
+    held[1]["angle"] = "low"  # one change in the part, every stretch under 90 s
+    assert check.run(plan, script, [_rule("held-frame")]) == []
+
+
+def test_breaks_fall_between_parts() -> None:
+    plan, script = _episode()
+    rule = [_rule("breaks")]
+    starts = {p["id"]: p["start_s"] for p in plan["parts"]}
+    assert check.run(plan, script, rule) == []
+    plan["breaks"] = [{"part_id": "m4", "at_s": starts["m4"] + 1.2}]  # inside its first line
+    assert "never falls in a line or a joke" in check.run(plan, script, rule)[0].why
+    plan["breaks"] = [{"part_id": "open", "at_s": 0}]
+    assert "opens no stretch" in check.run(plan, script, rule)[0].why
+    plan["breaks"] = [{"part_id": p, "at_s": starts[p]} for p in ("m3", "br3")]  # too close
+    assert any("breaks come 90 s apart" in f.why for f in check.run(plan, script, rule))
+    plan["breaks"] = []
+    assert "without a break" in check.run(plan, script, rule)[0].why
+
+
+def test_a_short_script_has_no_breaks_to_mark() -> None:
+    plan = json.loads((SAMPLES / "shotplan.v1.json").read_text(encoding="utf-8"))
+    assert check.run(plan, knowledge.sample_script(), [_rule("breaks")]) == []
+
+
+def test_hook_and_payoff_hold_in_each_part() -> None:
+    plan, script = _episode()
+    style = {r.id: r for r in knowledge.style("lively-comedy-long").ruleset(RULES)}
+    m3 = [s for s in plan["shots"] if s["beat_id"].startswith("m3-")]
+    first, reaction = m3[0], m3[-1]
+    first["beat_id"] = "m3-t"  # the moment opens on its build, not its hook
+    reaction.update(beat_id="m3-p")
+    plan["shots"].insert(plan["shots"].index(reaction), dict(reaction, id="extra"))
+    rules = [style["hook-first"], style["payoff-near-end"]]
+    failed = {(f.rule, f.shot) for f in check.run(plan, script, rules)}
+    payoff = next(s for s in m3 if "m3-x" in s.get("action_ids", []))
+    assert failed == {("hook-first", first["id"]), ("payoff-near-end", payoff["id"])}
+    whole = [_rule("hook-first"), _rule("payoff-near-end")]  # the short style's reading
+    assert check.run(plan, script, whole) == []
+
+
+def test_parts_hold_every_beat_once_in_order() -> None:
+    script = json.loads((LONG / "script.json").read_text(encoding="utf-8"))
+    contracts.validate(script, "script")
+    script["parts"][1]["beats"].reverse()
+    with pytest.raises(contracts.ContractError, match="every beat once, in order"):
+        contracts.validate(script, "script")
+
+
+def test_a_plan_names_only_the_scripts_parts() -> None:
+    plan, script = _episode()
+    plan["breaks"] = [{"part_id": "nope", "at_s": 10}]
+    with pytest.raises(contracts.ContractError, match="unknown part 'nope'"):
+        contracts.validate(plan, "plan", script=script)

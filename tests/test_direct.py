@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from brain.claude import Claude, ClaudeError, Job, Run
 
-from director import direct, knowledge
+from director import api, contracts, direct, knowledge, parts
 from director.cli import main
 from director.resources import data_dir
 
@@ -580,3 +580,102 @@ def test_cli_places_on_direct_and_check(tmp_path: Path, capsys: pytest.CaptureFi
     assert main(["check", str(out), "--script", str(script), "--places", str(missing)]) == 2
     broken = _places_file(tmp_path, [{"id": "kitchen"}])
     assert main(["check", str(out), "--script", str(script), "--places", str(broken)]) == 2
+
+
+# T27: a long episode told in parts, a reel's stored plan reused inside it.
+LONG = Path(__file__).resolve().parents[1] / "examples" / "long"
+EPISODE = next(e for e in knowledge.examples("lively-comedy-long", kind="styles") if e.passes)
+GOOD_LONG = {
+    "shots": EPISODE.plan["shots"],
+    "breaks": [b["part_id"] for b in EPISODE.plan["breaks"]],
+}
+
+
+def _long(name: str = "script.json") -> Any:
+    return json.loads((LONG / name).read_text(encoding="utf-8"))
+
+
+def _kept() -> tuple[direct.Kept, ...]:
+    return api.kept_parts(_long(), [(LONG / "reel-002.plan.json", LONG / "reel-002.script.json")])
+
+
+def test_parts_in_give_a_plan_with_parts_and_breaks() -> None:
+    fake = Fake(GOOD_LONG)
+    result = direct.direct(_long(), "lively-comedy-long", fake, now=lambda: NOW)
+    assert result.ok and result.tries == 1, [str(f) for f in result.failures]
+    plan = result.plan
+    assert plan["contract"] == "shotplan/v1.4"
+    assert [p["id"] for p in plan["parts"]] == [p["id"] for p in _long()["parts"]]
+    assert plan["breaks"] == EPISODE.plan["breaks"]
+    assert 240 <= plan["length_s"] <= 360  # 4-6 minutes
+    assert "# Parts" in fake.tasks[0] and "`m2` (moment)" in fake.tasks[0]
+    assert "kept from reel `reel-002`" in fake.tasks[0]
+    contracts.validate(plan, "plan", script=_long())
+
+
+def test_a_short_script_gets_no_parts() -> None:
+    result = _direct(Fake(GOOD))
+    assert "parts" not in result.plan and "breaks" not in result.plan
+    assert "# Parts" not in direct.task(
+        _sample("script.v1.json"), knowledge.style("lively-comedy"), [], []
+    )
+
+
+def test_a_rewrite_of_a_long_plan_carries_its_breaks() -> None:
+    no_breaks = {"shots": GOOD_LONG["shots"]}
+    fake = Fake(no_breaks, GOOD_LONG)
+    result = direct.direct(_long(), "lively-comedy-long", fake, now=lambda: NOW)
+    assert result.ok and result.tries == 2
+    assert "without a break" in fake.tasks[1] and '"breaks": []' in fake.tasks[1]
+
+
+def test_a_reels_stored_plan_is_reused_inside_the_episode() -> None:
+    kept = _kept()
+    reel = _long("reel-002.plan.json")
+    fake = Fake(GOOD_LONG)
+    result = direct.direct(_long(), "lively-comedy-long", fake, now=lambda: NOW, kept=kept)
+    assert result.ok, [str(f) for f in result.failures]
+    plan = result.plan
+    m2 = [s for s in plan["shots"] if s["beat_id"].startswith("m2-")]
+    assert [s["id"] for s in m2] == [f"m2.{s['id']}" for s in reel["shots"]]
+    assert [(s["size"], s["move"], s["length_s"]) for s in m2] == [
+        (s["size"], s["move"], s["length_s"]) for s in reel["shots"]
+    ]
+    assert m2[0]["line_ids"] == ["l8"] and m2[0]["beat_id"] == "m2-h"  # the long script's ids
+    assert m2[4]["action_ids"] == ["m2-x"] and m2[-1]["transition"] == "cut"  # loop undone
+    part = next(p for p in plan["parts"] if p["id"] == "m2")
+    assert part["from_plan"] == reel["id"] and part["start_s"] == m2[0]["start_s"]
+    for before, shot in zip(plan["shots"], plan["shots"][1:], strict=False):
+        assert shot["start_s"] == pytest.approx(before["start_s"] + before["length_s"])
+    assert "# Part `m2` is kept from its reel" in fake.tasks[0]
+    contracts.validate(plan, "plan", script=_long())
+
+
+def test_a_reel_that_does_not_fit_its_part_is_refused() -> None:
+    reel = _long("reel-002.script.json")
+    reel["beats"][0]["events"][0]["text"] = "A line the episode never kept."
+    with pytest.raises(ValueError, match="reel line r1 .* is not in the part"):
+        parts.readdress(_long(), _long()["parts"][3], reel, _long("reel-002.plan.json"))
+    plan = _long("reel-002.plan.json")
+    plan["shots"] = [s for s in plan["shots"] if "r3" not in s.get("line_ids", [])]
+    with pytest.raises(ValueError, match="lack l10 of the part"):
+        parts.readdress(_long(), _long()["parts"][3], _long("reel-002.script.json"), plan)
+
+
+def test_a_reel_with_no_part_is_refused(tmp_path: Path) -> None:
+    other = {**_long("reel-002.script.json"), "id": "reel-999"}
+    plan = {**_long("reel-002.plan.json"), "script_id": "reel-999"}
+    pair = (_write(tmp_path, "plan.json", plan), _write(tmp_path, "script.json", other))
+    with pytest.raises(api.InputError, match="no part of the script is kept from reel-999"):
+        api.kept_parts(_long(), [pair])
+
+
+def test_cli_direct_reuses_a_reel(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    out = tmp_path / "plan.json"
+    reuse = [str(LONG / "reel-002.plan.json"), str(LONG / "reel-002.script.json")]
+    args = ["direct", str(LONG / "script.json"), "--out", str(out), "--reuse", *reuse]
+    assert main(args, asker=Fake(GOOD_LONG)) == 0
+    plan = json.loads(out.read_text("utf-8"))
+    assert any(p.get("from_plan") for p in plan["parts"])
+    capsys.readouterr()
+    assert main(["check", str(out), "--script", str(LONG / "script.json")]) == 0

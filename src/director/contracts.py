@@ -137,6 +137,23 @@ def _script_problems(script: dict[str, Any]) -> list[str]:
             for who in people:
                 if who not in cast:
                     problems.append(f"{where}: {who!r} is not in the cast")
+    return problems + _parts_problems(script)
+
+
+def _parts_problems(script: dict[str, Any]) -> list[str]:
+    """A long script's parts (script/v1.3) hold every beat once, in the beats' order."""
+    if "parts" not in script:
+        return []
+    problems = [
+        f"parts: id {d!r} is used twice" for d in _duplicates(p["id"] for p in script["parts"])
+    ]
+    told = [beat for part in script["parts"] for beat in part["beats"]]
+    beats = [b["id"] for b in script["beats"]]
+    if told != beats:
+        problems.append(
+            f"parts: they hold beats {', '.join(told)}; they must hold every beat once, in "
+            f"order: {', '.join(beats)}"
+        )
     return problems
 
 
@@ -163,6 +180,12 @@ def _plan_problems(plan: dict[str, Any], script: dict[str, Any] | None) -> list[
             for value in values:
                 if value not in ids[kind]:
                     problems.append(f"shots[{i}].{field}: unknown {kind} {value!r} in the script")
+    told = {p["id"] for p in script.get("parts", [])}
+    named = [("parts", p["id"]) for p in plan.get("parts", [])]
+    named += [("breaks", b["part_id"]) for b in plan.get("breaks", [])]
+    for field, part in named:
+        if part not in told:
+            problems.append(f"{field}: unknown part {part!r} in the script")
     return problems
 
 

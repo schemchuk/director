@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-from director import check, contracts, direct, knowledge, lessons, live, work
+from director import check, contracts, direct, knowledge, lessons, live, parts, work
 
 
 class InputError(Exception):
@@ -98,6 +98,29 @@ def check_files(
     }
 
 
+def kept_parts(script: Any, reuse: Sequence[tuple[Path, Path]]) -> tuple[direct.Kept, ...]:
+    """The parts of a long script kept from reels: each `reuse` pair is a reel's stored plan
+    and that reel's script; the plan goes to the part whose `reel` is its script's id."""
+    kept = []
+    for plan_path, reel_path in reuse:
+        try:
+            contracts.validate_file("plan", plan_path, reel_path)
+        except contracts.ContractError as err:
+            raise _contract_error(err) from err
+        plan, reel = contracts.load(plan_path), contracts.load(reel_path)
+        part = next((p for p in parts.of(script) if p.get("reel") == reel["id"]), None)
+        if part is None:
+            raise InputError(
+                f"director: {plan_path}: no part of the script is kept from {reel['id']}"
+            )
+        try:
+            shots = parts.readdress(script, part, reel, plan)
+        except ValueError as err:
+            raise InputError(f"director: {err}") from err
+        kept.append(direct.Kept(part["id"], plan["id"], shots))
+    return tuple(kept)
+
+
 @dataclass
 class Directed:
     """What `direct_file` gives back: the direction and a warning from the live pull."""
@@ -116,8 +139,10 @@ def direct_file(
     sounds_text: Sequence[str] = (),
     moves_text: Sequence[str] = (),
     places_path: Path | None = None,
+    reuse: Sequence[tuple[Path, Path]] = (),
 ) -> Directed:
-    """Direct a script file; write the plan to `out` if given."""
+    """Direct a script file; write the plan to `out` if given. `reuse`: (plan, script) of
+    reels whose plans a long script's parts keep."""
     extra = call_rules(avoid_text, sounds_text, moves_text, places_path)
     try:
         warning = live.before_direct()
@@ -135,7 +160,8 @@ def direct_file(
         raise _contract_error(err) from err
     except knowledge.KnowledgeError as err:
         raise InputError(f"director: {err}") from err
-    result = direct.direct(script, style_id, asker, contract=str(contract), extra=extra)
+    kept = kept_parts(script, reuse)
+    result = direct.direct(script, style_id, asker, contract=str(contract), extra=extra, kept=kept)
     if out is not None:
         out.write_text(json.dumps(result.plan, ensure_ascii=False, indent=2) + "\n", "utf-8")
     flags = {
@@ -143,6 +169,7 @@ def direct_file(
         "sounds": list(sounds_text),
         "moves": list(moves_text),
         "places": str(places_path) if places_path else None,
+        "reuse": [str(plan) for plan, _ in reuse],
     }
     logged = work.record(result, script, flags, script_path)  # T22: its own work
     return Directed(result, "; ".join(w for w in (warning, logged) if w) or None)

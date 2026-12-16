@@ -66,6 +66,16 @@ def build_parser() -> argparse.ArgumentParser:
     make.add_argument("--sounds", action="append", default=[], metavar="IDS", help=SOUNDS_HELP)
     make.add_argument("--moves", action="append", default=[], metavar="IDS", help=MOVES_HELP)
     make.add_argument("--places", type=Path, metavar="FILE", help=PLACES_HELP)
+    make.add_argument(
+        "--reuse",
+        nargs=2,
+        action="append",
+        default=[],
+        type=Path,
+        metavar=("PLAN", "SCRIPT"),
+        help="a reel's stored plan and its script: the long script's part kept from that "
+        "reel keeps the plan's shots (several allowed)",
+    )
     styles = commands.add_parser("styles", help="list the styles of the catalogue")
     styles.add_argument("--json", action="store_true", help="print the catalogue as JSON")
     learned = commands.add_parser("lessons", help="apply, list or roll back lessons")
@@ -215,10 +225,11 @@ def _direct(
     sounds: Sequence[str] = (),
     moves: Sequence[str] = (),
     places: Path | None = None,
+    reuse: Sequence[tuple[Path, Path]] = (),
 ) -> int:
     try:
         directed = api.direct_file(
-            script_path, asker, style_id, major, avoid, out, sounds, moves, places
+            script_path, asker, style_id, major, avoid, out, sounds, moves, places, reuse
         )
     except api.InputError as err:
         return _report(err)
@@ -516,6 +527,7 @@ def main(
             args.sounds,
             args.moves,
             args.places,
+            [(plan, script) for plan, script in args.reuse],
         )
     if args.command == "styles":
         return _styles(args.json)

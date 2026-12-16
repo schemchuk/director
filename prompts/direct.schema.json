@@ -195,6 +195,14 @@
           }
         }
       }
+    },
+    "breaks": {
+      "description": "Only for a script with parts: the ids of the parts a natural break comes before, in order.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+      }
     }
   }
 }

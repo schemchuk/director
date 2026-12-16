@@ -1,0 +1,257 @@
+{
+  "contract": "script/v1.3",
+  "id": "long-001",
+  "title": "Who takes things on our street",
+  "language": "en",
+  "style": "lively-comedy-long",
+  "target": {"length_s": 260, "format": {"aspect": "9:16"}},
+  "context": "A short street of three houses and a shop. Flat cartoon look.",
+  "cast": [
+    {"id": "a", "description": "A neighbour who keeps the street in order."},
+    {"id": "b", "description": "The neighbour across the road, proud of the best garden on the street."},
+    {"id": "c", "description": "The shopkeeper who hears everything."}
+  ],
+  "beats": [
+    {
+      "id": "o-h",
+      "role": "hook",
+      "summary": "Things go missing on the street.",
+      "events": [
+        {"kind": "line", "id": "l1", "speaker": "a", "text": "Something goes missing on this street every day.", "length_s": 2.0},
+        {"kind": "line", "id": "l2", "speaker": "b", "text": "And every day you blame me.", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m1-h",
+      "role": "hook",
+      "summary": "The ladder is gone.",
+      "events": [
+        {"kind": "line", "id": "l3", "speaker": "a", "text": "Where is the ladder?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m1-t",
+      "role": "build",
+      "summary": "They blame each other.",
+      "events": [
+        {"kind": "line", "id": "l4", "speaker": "b", "text": "I never touched the ladder.", "length_s": 2.0},
+        {"kind": "line", "id": "l5", "speaker": "c", "text": "Then who sold me the ladder this morning?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m1-p",
+      "role": "payoff",
+      "summary": "The silent answer.",
+      "events": [
+        {"kind": "action", "id": "m1-x", "who": ["a", "b"], "text": "The ladder stands back at a's fence, freshly painted.", "payoff": true}
+      ]
+    },
+    {
+      "id": "br1-1",
+      "role": "setup",
+      "summary": "Alone, one of them decides what to do next.",
+      "events": [
+        {"kind": "line", "id": "l6", "speaker": "b", "text": "I will find out who it is, today.", "length_s": 2.0},
+        {"kind": "action", "id": "br1-x", "who": ["b"], "text": "Looks over the fence for a long time."},
+        {"kind": "line", "id": "l7", "speaker": "c", "text": "You always say that.", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m2-h",
+      "role": "hook",
+      "summary": "The hose is gone.",
+      "events": [
+        {"kind": "line", "id": "l8", "speaker": "a", "text": "Where is the hose?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m2-t",
+      "role": "build",
+      "summary": "They blame each other.",
+      "events": [
+        {"kind": "line", "id": "l9", "speaker": "b", "text": "I never touched the hose.", "length_s": 2.0},
+        {"kind": "line", "id": "l10", "speaker": "c", "text": "Then who sold me the hose this morning?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m2-p",
+      "role": "payoff",
+      "summary": "The silent answer.",
+      "events": [
+        {"kind": "action", "id": "m2-x", "who": ["a", "b"], "text": "The hose sprays b's trousers as he bends over it.", "payoff": true}
+      ]
+    },
+    {
+      "id": "br2-1",
+      "role": "setup",
+      "summary": "Alone, one of them decides what to do next.",
+      "events": [
+        {"kind": "line", "id": "l11", "speaker": "c", "text": "I will find out who it is, today.", "length_s": 2.0},
+        {"kind": "action", "id": "br2-x", "who": ["c"], "text": "Looks over the fence for a long time."},
+        {"kind": "line", "id": "l12", "speaker": "a", "text": "You always say that.", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m3-h",
+      "role": "hook",
+      "summary": "The gnome is gone.",
+      "events": [
+        {"kind": "line", "id": "l13", "speaker": "a", "text": "Where is the gnome?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m3-t",
+      "role": "build",
+      "summary": "They blame each other.",
+      "events": [
+        {"kind": "line", "id": "l14", "speaker": "b", "text": "I never touched the gnome.", "length_s": 2.0},
+        {"kind": "line", "id": "l15", "speaker": "c", "text": "Then who sold me the gnome this morning?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m3-p",
+      "role": "payoff",
+      "summary": "The silent answer.",
+      "events": [
+        {"kind": "action", "id": "m3-x", "who": ["a", "b"], "text": "The gnome sits on the shop counter wearing c's cap.", "payoff": true}
+      ]
+    },
+    {
+      "id": "br3-1",
+      "role": "setup",
+      "summary": "Alone, one of them decides what to do next.",
+      "events": [
+        {"kind": "line", "id": "l16", "speaker": "a", "text": "I will find out who it is, today.", "length_s": 2.0},
+        {"kind": "action", "id": "br3-x", "who": ["a"], "text": "Looks over the fence for a long time."},
+        {"kind": "line", "id": "l17", "speaker": "b", "text": "You always say that.", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m4-h",
+      "role": "hook",
+      "summary": "The bench is gone.",
+      "events": [
+        {"kind": "line", "id": "l18", "speaker": "a", "text": "Where is the bench?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m4-t",
+      "role": "build",
+      "summary": "They blame each other.",
+      "events": [
+        {"kind": "line", "id": "l19", "speaker": "b", "text": "I never touched the bench.", "length_s": 2.0},
+        {"kind": "line", "id": "l20", "speaker": "c", "text": "Then who sold me the bench this morning?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m4-p",
+      "role": "payoff",
+      "summary": "The silent answer.",
+      "events": [
+        {"kind": "action", "id": "m4-x", "who": ["a", "b"], "text": "The bench folds under the three of them at once.", "payoff": true}
+      ]
+    },
+    {
+      "id": "br4-1",
+      "role": "setup",
+      "summary": "Alone, one of them decides what to do next.",
+      "events": [
+        {"kind": "line", "id": "l21", "speaker": "b", "text": "I will find out who it is, today.", "length_s": 2.0},
+        {"kind": "action", "id": "br4-x", "who": ["b"], "text": "Looks over the fence for a long time."},
+        {"kind": "line", "id": "l22", "speaker": "c", "text": "You always say that.", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m5-h",
+      "role": "hook",
+      "summary": "The gate is gone.",
+      "events": [
+        {"kind": "line", "id": "l23", "speaker": "a", "text": "Where is the gate?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m5-t",
+      "role": "build",
+      "summary": "They blame each other.",
+      "events": [
+        {"kind": "line", "id": "l24", "speaker": "b", "text": "I never touched the gate.", "length_s": 2.0},
+        {"kind": "line", "id": "l25", "speaker": "c", "text": "Then who sold me the gate this morning?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m5-p",
+      "role": "payoff",
+      "summary": "The silent answer.",
+      "events": [
+        {"kind": "action", "id": "m5-x", "who": ["a", "b"], "text": "The gate swings shut and locks them all outside.", "payoff": true}
+      ]
+    },
+    {
+      "id": "br5-1",
+      "role": "setup",
+      "summary": "Alone, one of them decides what to do next.",
+      "events": [
+        {"kind": "line", "id": "l26", "speaker": "c", "text": "I will find out who it is, today.", "length_s": 2.0},
+        {"kind": "action", "id": "br5-x", "who": ["c"], "text": "Looks over the fence for a long time."},
+        {"kind": "line", "id": "l27", "speaker": "a", "text": "You always say that.", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m6-h",
+      "role": "hook",
+      "summary": "The cake is gone.",
+      "events": [
+        {"kind": "line", "id": "l28", "speaker": "a", "text": "Where is the cake?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m6-t",
+      "role": "build",
+      "summary": "They blame each other.",
+      "events": [
+        {"kind": "line", "id": "l29", "speaker": "b", "text": "I never touched the cake.", "length_s": 2.0},
+        {"kind": "line", "id": "l30", "speaker": "c", "text": "Then who sold me the cake this morning?", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "m6-p",
+      "role": "payoff",
+      "summary": "The silent answer.",
+      "events": [
+        {"kind": "action", "id": "m6-x", "who": ["a", "b"], "text": "The cake slides off the tray into the hedge.", "payoff": true}
+      ]
+    },
+    {
+      "id": "f-h",
+      "role": "hook",
+      "summary": "They finally watch the street together.",
+      "events": [
+        {"kind": "line", "id": "l31", "speaker": "a", "text": "Tonight we watch together.", "length_s": 2.0},
+        {"kind": "line", "id": "l32", "speaker": "b", "text": "Fine. Nobody sleeps.", "length_s": 2.0}
+      ]
+    },
+    {
+      "id": "f-p",
+      "role": "payoff",
+      "summary": "The thief is the shopkeeper's cat.",
+      "events": [
+        {"kind": "action", "id": "f-x", "who": ["c"], "text": "The cat carries the cap down the street.", "payoff": true}
+      ]
+    }
+  ],
+  "parts": [
+    {"id": "open", "kind": "opening", "title": "Who took it?", "beats": ["o-h"]},
+    {"id": "m1", "kind": "moment", "title": "The day of the ladder", "beats": ["m1-h", "m1-t", "m1-p"]},
+    {"id": "br1", "kind": "bridge", "beats": ["br1-1"]},
+    {"id": "m2", "kind": "moment", "title": "The day of the hose", "beats": ["m2-h", "m2-t", "m2-p"], "reel": "reel-002"},
+    {"id": "br2", "kind": "bridge", "beats": ["br2-1"]},
+    {"id": "m3", "kind": "moment", "title": "The day of the gnome", "beats": ["m3-h", "m3-t", "m3-p"]},
+    {"id": "br3", "kind": "bridge", "beats": ["br3-1"]},
+    {"id": "m4", "kind": "moment", "title": "The day of the bench", "beats": ["m4-h", "m4-t", "m4-p"]},
+    {"id": "br4", "kind": "bridge", "beats": ["br4-1"]},
+    {"id": "m5", "kind": "moment", "title": "The day of the gate", "beats": ["m5-h", "m5-t", "m5-p"]},
+    {"id": "br5", "kind": "bridge", "beats": ["br5-1"]},
+    {"id": "m6", "kind": "moment", "title": "The day of the cake", "beats": ["m6-h", "m6-t", "m6-p"]},
+    {"id": "fin", "kind": "finale", "title": "The answer", "beats": ["f-h", "f-p"]}
+  ]
+}

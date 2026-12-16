@@ -14,7 +14,8 @@ rule (and switches on an `opt_in` one, `params: {}` when nothing is tuned); any 
 rule of the style (primitive, params, reason), named `<style>/<id>`.
 
 Examples are `examples/rules/<id>/` and `examples/styles/<id>/`, each with `{pass,fail}/*.json`
-holding `{"plan": ..., "script": ...}`; with no `script`, the generic sample script is used.
+holding `{"plan": ..., "script": ...}`; with no `script`, the generic sample script is used,
+and a `script` that is a string is a path to a script file, from the example's folder.
 A rule's examples are checked by that rule alone, a style's by the whole set of the style.
 
 A craft note is `knowledge/craft/<id>.md`: direction craft in words for the direct prompt.
@@ -225,6 +226,8 @@ def examples(name: str, folder: Path | None = None, kind: str = "rules") -> list
         for path in sorted((folder / name / verdict).glob("*.json")):
             doc = json.loads(path.read_text(encoding="utf-8"))
             script = doc.get("script") or sample_script()
+            if isinstance(script, str):
+                script = json.loads((path.parent / script).read_text(encoding="utf-8"))
             found.append(Example(path, verdict == "pass", doc["plan"], script))
     return found
 

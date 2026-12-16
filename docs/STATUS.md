@@ -1,8 +1,12 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-15).
+Handoff for the next session (updated 2026-12-16).
 
-- **Next step (2026-12-15):** T24 (PR #41) and T25 (PR #43) done; nothing open here from the
+- **Next step (2026-12-16):** T27 done (long episode, `lively-comedy-long`, `--reuse`).
+  Hivewood T68 can call it: its long script needs `parts`, each moment's `reel`, and
+  `--reuse` with each released reel's plan and script. Open MCP sessions must restart
+  `director mcp` to see the style and `reuse`.
+- **Earlier (2026-12-15):** T24 (PR #41) and T25 (PR #43) done; nothing open here from the
   producer's list, `wanted-checks.yaml` is empty. Open MCP sessions must restart `director
   mcp` to see T24's two rules. For the producer: `script/v1.2` (cast `product`) is new; a
   style that shows a product switches T25's rules on by naming them. Earlier: T21-T23 done.
@@ -150,6 +154,17 @@ Handoff for the next session (updated 2026-12-15).
   (assembly's numbers, kept as rule params); line shots may pass the style's longest shot
   and are not held against `cut_rhythm`'s mean. New 002 plans in both styles pass assembly's
   timing at 17.6 s (`docs/acceptance.md`).
+- **T27 (2026-12-16, from the producer, his "так" 2026-12-15):** long episodes. `script/v1.3`
+  `parts` (opening, moment, bridge, finale; each its beats, all beats once in order; a moment
+  may name `reel`, its reel script id). Style `lively-comedy-long` (shots 0.8-6 s, mean 3.5 s,
+  `hook-first` and `payoff-near-end` with `per_part`). Opt-in rules on there only: `held-frame`
+  (primitive `held_frame`, no stretch of a part in one size and angle past 90 s) and `breaks`
+  (`breaks_between_parts`: a break at a part's start, every 90-180 s). `shotplan/v1.4` plan
+  fields `parts` (start, length, `from_plan`) and `breaks` (`part_id`, `at_s`); the model
+  answers `breaks` as part ids. `--reuse PLAN SCRIPT` (MCP `reuse`): the reel's shots go into
+  the part as they are, re-addressed by line speaker and text (`director.parts`), the plan
+  timed again. Live: the fake long script with a reused reel passes on the first answer
+  (`docs/acceptance.md`). Examples: `examples/long/` (13 parts, 262 s), `examples/styles/lively-comedy-long/`.
 - **T25 (PR #43, 2026-12-15):** `script/v1.2`: a cast entry may carry `product: {names}`
   (the product the reel shows; in `frame` and not `off_screen` = shown; a line saying a name
   as a whole word = named). Primitives `product_early` (`within_s`=3), `closing_hold`
