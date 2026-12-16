@@ -34,6 +34,7 @@ STATS = {
     "stats/v1": "stats.v1.json",
     "stats/v1.1": "stats.v1.1.json",
     "stats/v1.2": "stats.v1.2.json",
+    "stats/v1.3": "stats.v1.3.json",
 }
 DEFAULT_CONFIG = "~/VS_Code_projects/studio/team/producer/config/projects.toml"
 _TIME = r"[0-9]{8}T[0-9]{6}Z"
