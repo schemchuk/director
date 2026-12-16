@@ -1,4 +1,10 @@
 # Checks the learning rounds asked for that no check primitive has (T23). A primitive is
 # code: the producer reads this file and writes the task in docs/03-tasks.md. Kept by
 # `director.wanted`: an entry is added once and counted on a repeat; lessons never write it.
-[]
+- id: payoff-planted
+  checks: A shot that shows a silent payoff has at least one `who` in its `frame`
+    that already appears in the `frame` of a shot starting at least N seconds earlier,
+    so the payoff was set up before it lands.
+  source: https://davidbordwell.net/blog/2013/11/29/hitchcock-lessing-and-the-bomb-under-the-table/
+  first_asked: 2026-12-16
+  times: 1
