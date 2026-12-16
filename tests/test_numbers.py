@@ -73,11 +73,13 @@ def stats(
                 for t, w in points
             ],
         }
-    if contract in ("stats/v1.1", "stats/v1.2"):
+    if contract in ("stats/v1.1", "stats/v1.2", "stats/v1.3"):
         doc["totals"]["likes"] = 3
         doc["traffic"] = {"SHORTS": 90}
-    if contract == "stats/v1.2":
+    if contract in ("stats/v1.2", "stats/v1.3"):
         doc["totals"]["source"] = "analytics"
+    if contract == "stats/v1.3":
+        doc["format"], doc["totals"]["watch_minutes"] = "long", 120.5
     return doc
 
 
@@ -140,14 +142,15 @@ def test_stats_join_to_plans_and_findings_to_reels(tmp_path: Path) -> None:
         stats("b", PLAN, "stats/v1.1"),
         stats("c", None),
         stats("d", PLAN, curve=False),
-        stats("e", PLAN, "stats/v1.3"),
+        stats("e", PLAN, "stats/v1.4"),
         stats("f", PLAN, "stats/v1.2"),
+        stats("g", PLAN, "stats/v1.3"),
     ]
     found = [finding("f1", "a"), finding("f2", "c"), finding("f1", "a")]
     got = numbers.read(producer(tmp_path, reels, found), STYLES)
-    assert [r.video_id for r in got.reels] == ["a", "b", "c", "d", "f"]
-    assert len(got.problems) == 1 and "stats/v1.3" in got.problems[0]
-    assert [len(r) for r in got.by_style().values()] == [3]  # with a plan and a curve
+    assert [r.video_id for r in got.reels] == ["a", "b", "c", "d", "f", "g"]
+    assert len(got.problems) == 1 and "stats/v1.4" in got.problems[0]
+    assert [len(r) for r in got.by_style().values()] == [4]  # with a plan and a curve
     assert [(f.id, f.style) for f in got.findings] == [("f1", "lively-comedy"), ("f2", None)]
     reel = got.reels[0]
     assert reel.watching(0.10) == pytest.approx(0.775)
