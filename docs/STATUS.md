@@ -2,6 +2,10 @@
 
 Handoff for the next session (updated 2026-12-17).
 
+- **Learning frozen (his "так" 2026-12-17, producer ADR 015):** `director-learn.timer` is
+  disabled by the producer. Findings of one video each taught noise; no lesson comes back until
+  a hypothesis has 5-10 videos behind it and his word. `direct` and `check` work as before.
+
 - **T28 (2026-12-17, his word, as the producer's T44):** every request to him is a question
   with the answers that work. `bot.ask` / `director ask`: context, the last line the question
   with "?", 2-4 different answers (up to 40 characters) as buttons, one a row; `--silence`
