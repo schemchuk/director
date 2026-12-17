@@ -282,6 +282,24 @@ reads the same `stats/v1` files as the producer.
 - **Tests:** pass and fail per primitive; a script without a product marker is never failed.
 - **Order:** after T24.
 
+### T28 — Every request to him is a question with the answers that work (his word 2026-12-17)
+- **Why:** "коли боту будь-якому з суміжних проектів потребується дія від мене, нехай він
+  чітко визначає питання і дає варіанти відповідей, які його влаштують". The producer did it
+  in its bot (producer T44). Here only proposals had buttons ("так / ні"); the bot's "reply to
+  the one you mean", "say yes or no" and a session's question sent as a report came as plain
+  text.
+- **Change:** proposals keep "так / ні". `bot.ask` (CLI `director ask`): context lines, the
+  last line the question ending with "?", 2-4 different answers of up to 40 characters, one a
+  button a row; what 7 days of silence mean is one of them or "без відповіді". A vague
+  question is refused before it is sent. A report that ends in a question is refused (ask
+  instead). Free text with 2-4 proposals open asks "about which one?" with their titles as
+  buttons; "say yes or no" and an open proposal's question answered by the model carry the
+  proposal's buttons again. His button or reply is kept as the answer (`director bot
+  proposals <id>`).
+- **Accept:** a vague question (no "?", one answer or five, two alike, a label over 40,
+  silence outside the answers) is not sent; his button closes the question with its answer.
+- **Tests:** `tests/test_bot.py`. No network.
+
 ### T27 — A long episode: a plan of 4-6 minutes that tells one story (from the producer, his "так" 2026-12-15)
 - **Why:** Hivewood's Sunday episode (Hivewood T67-T68) tells the week's whole story, 4-6
   minutes, vertical: his word "Головне, щоб збірка вже несла якийсь смисл і доносила до

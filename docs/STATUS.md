@@ -1,7 +1,15 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-16).
+Handoff for the next session (updated 2026-12-17).
 
+- **T28 (2026-12-17, his word, as the producer's T44):** every request to him is a question
+  with the answers that work. `bot.ask` / `director ask`: context, the last line the question
+  with "?", 2-4 different answers (up to 40 characters) as buttons, one a row; `--silence`
+  names what 7 days of silence mean (else "без відповіді"). `check_question` refuses a vague
+  one before it is sent; a report ending in "?" is refused. Questions live with proposals
+  (`q-...` ids), answered by a button or his words in a reply; `director bot proposals <id>`
+  shows the answer. Free text with 2-4 proposals open asks "Про яку пропозицію це?" with their
+  titles; "так чи ні?" after the model's reply or failure carries the proposal's buttons.
 - **Next step (2026-12-16):** T27 done (long episode, `lively-comedy-long`, `--reuse`).
   Hivewood T68 can call it: its long script needs `parts`, each moment's `reel`, and
   `--reuse` with each released reel's plan and script. Open MCP sessions must restart
