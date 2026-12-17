@@ -143,11 +143,20 @@ def build_parser() -> argparse.ArgumentParser:
     prop.add_argument("--title", required=True)
     prop.add_argument("file", nargs="?", type=Path, help="the text; default: stdin")
     prop.add_argument("--json", action="store_true", help="print the proposal as JSON")
+    quiz = commands.add_parser(
+        "ask", help="ask him in the bot: one question and the answers that work, as buttons"
+    )
+    quiz.add_argument("question", help="context lines, then the question ending with '?'")
+    quiz.add_argument("options", nargs="+", help="2-4 answers, each up to 40 characters")
+    quiz.add_argument("--silence", help="the answer 7 days of silence mean (one of them)")
+    quiz.add_argument("--json", action="store_true", help="print the question as JSON")
     tg = commands.add_parser("bot", help="the director bot: serve or show proposals")
     tg_act = tg.add_subparsers(dest="action", required=True)
     tg_act.add_parser("serve", help="long-poll Telegram (the systemd user service)")
     shown_p = tg_act.add_parser(
-        "proposals", help="list proposals; with an id: exit 0 yes, 1 no or expired, 4 open"
+        "proposals",
+        help="list proposals and questions; with an id: exit 0 yes or answered, 1 no or "
+        "expired, 4 open",
     )
     shown_p.add_argument("id", nargs="?")
     shown_p.add_argument("--json", action="store_true", help="print as JSON")
@@ -472,6 +481,26 @@ def _send(args: argparse.Namespace, chat: Callable[[], bot.Chat]) -> int:
     return 0
 
 
+def _ask(args: argparse.Namespace, chat: Callable[[], bot.Chat]) -> int:
+    try:
+        bot.check_question(args.question, [o.strip() for o in args.options], args.silence)
+        telegram = chat()
+        try:
+            asked = bot.ask(telegram, bot.Proposals(), args.question, args.options, args.silence)
+        finally:
+            close = getattr(telegram, "close", None)
+            if close is not None:
+                close()
+    except (OSError, bot.BotError, TelegramError) as err:
+        print(f"director: not asked: {err}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(asked.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(asked.id)
+    return 0
+
+
 def _proposals(proposal_id: str | None, as_json: bool) -> int:
     store = bot.Proposals()
     if proposal_id is not None:
@@ -482,14 +511,16 @@ def _proposals(proposal_id: str | None, as_json: bool) -> int:
         if as_json:
             print(json.dumps(found.as_dict(), ensure_ascii=False, indent=2))
         else:
-            print(f"{found.id} [{found.status}]: {found.title}")
-        return {bot.YES: 0, bot.OPEN: 4}.get(found.status, 1)
+            answer = f" -> {found.answer}" if found.answer else ""
+            print(f"{found.id} [{found.status}]: {found.title}{answer}")
+        return {bot.YES: 0, bot.ANSWERED: 0, bot.OPEN: 4}.get(found.status, 1)
     every = store.all()
     if as_json:
         print(json.dumps([p.as_dict() for p in every], ensure_ascii=False, indent=2))
         return 0
     for p in every:
-        print(f"{p.created[:10]} {p.id} [{p.status}]: {p.title}")
+        answer = f" -> {p.answer}" if p.answer else ""
+        print(f"{p.created[:10]} {p.id} [{p.status}]: {p.title}{answer}")
     if not every:
         print("no proposals yet")
     return 0
@@ -541,6 +572,8 @@ def main(
         return _skills(args, lambda: asker or direct.claude(), suite, chat or bot.telegram_chat)
     if args.command == "send":
         return _send(args, chat or bot.telegram_chat)
+    if args.command == "ask":
+        return _ask(args, chat or bot.telegram_chat)
     if args.command == "bot" and args.action == "serve":
         return bot.run_service()
     if args.command == "bot":

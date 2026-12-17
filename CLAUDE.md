@@ -10,6 +10,12 @@ start. This file holds project facts only; where it says more than the brain, th
 Built by the gates of the brain (`docs/00-interview.md` .. `docs/03-tasks.md`). No code and
 no stack choice before gate 3. Task branches: `feat/<task-id>-<slug>`.
 
+## Asking him (T28, his word 2026-12-17)
+Whenever a session or a job here needs an action from him, ask it in the bot with the answers
+that work: `director ask "<context>\n<question?>" "<answer>" "<answer>" [--silence <answer>]`
+(2-4 answers, up to 40 characters each); `director bot proposals <id>` shows his answer. A
+"так / ні" decision stays a proposal (`director send proposal`). A report never asks.
+
 ## Neighbours
 - `../producer`: leads the team, the director included (his word, 2026-12-03). It may change
   this repo by its rules and gates, sets which work comes first by its needs, and is one of

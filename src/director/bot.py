@@ -9,12 +9,17 @@ environment, falling back to `env_file()` (`DIRECTOR_ENV`, default
 - `send_report`: a short message, no buttons.
 - `send_proposal`: a message with "так / ні" buttons, kept as a file under
   `state_dir()/proposals/` so the sender (the CLI, T13, T14) and the service share it.
+- `ask` (T28, his word 2026-12-17): any other request for his action is a question: context
+  lines, the last line the question with "?", and 2-4 answers that work as buttons. A vague
+  question is refused before it is sent (`check_question`); it is kept like a proposal, and
+  his button, or his own words in a reply to it, is its answer.
 - The service (`serve`, systemd user unit in `deploy/`) long-polls: a button press, a word
   or a voice note answers a proposal. A plain "так" or "ні" is read here; anything longer
   goes to the model (`prompts/bot-answer.md`, no tools), which reads it as yes, no or a
   question and answers the question. A proposal open 7 days is closed as no.
 
-Nothing waits on him but proposals; "ні", silence and expiry all mean the thing is not done.
+Nothing waits on him but proposals and questions; for a proposal "ні", silence and expiry
+all mean the thing is not done, for a question silence means what it says it means.
 """
 
 from __future__ import annotations
@@ -46,6 +51,11 @@ RETRY_PAUSE = 30.0  # seconds after a failed poll
 JOB = Job("bot-answer")
 Verdict = Literal["yes", "no"]
 OPEN, YES, NO, EXPIRED = "open", "yes", "no", "expired"
+ANSWERED = "answered"  # a question's status once he chose (its `answer`)
+NO_ANSWER = "без відповіді"
+OPTIONS = (2, 4)  # fewest and most answers a question offers
+OPTION_LEN = 40  # a button's label, readable on a phone
+FREE_WORDS = "Можна відповісти й своїми словами, реплаєм на це повідомлення."
 
 # A whole message that is one of these is an answer; anything else goes to the model.
 YES_WORDS = frozenset(
@@ -57,7 +67,7 @@ NO_WORDS = frozenset(
 )  # fmt: skip
 
 HELP = (
-    "Я бот режисера. Шлю звіти навчання і пропозиції.\n"
+    "Я бот режисера. Шлю звіти навчання, пропозиції і питання з варіантами відповідей.\n"
     "На пропозицію відповідай кнопкою, словом («так» / «ні») або голосом; "
     "можна й спитати про неї. Коли відкритих кілька, відповідай реплаєм на потрібну.\n"
     "Без відповіді за 7 днів пропозиція закривається як «ні».\n"
@@ -113,10 +123,18 @@ class Proposal:
     answered_at: str = ""
     how: str = ""  # button, text, voice, expiry
     questions: list[dict[str, str]] = field(default_factory=list)
+    options: list[str] | None = None  # a question (T28); None is a "так / ні" proposal
+    silence: str | None = None  # what 7 days of silence mean for a question
+    answer: str = ""  # a question's answer: a button's label or his own words
+    pending: dict[str, Any] = field(default_factory=dict)  # "which proposal?": text, how, ids
 
     @property
     def is_open(self) -> bool:
         return self.status == OPEN
+
+    @property
+    def is_question(self) -> bool:
+        return self.options is not None
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -158,7 +176,11 @@ class Proposals:
         return sorted((p for p in found if p), key=lambda p: (p.created, p.id))
 
     def open(self) -> list[Proposal]:
-        return [p for p in self.all() if p.is_open]
+        """Open proposals ("так / ні"), not questions."""
+        return [p for p in self.all() if p.is_open and not p.is_question]
+
+    def open_questions(self) -> list[Proposal]:
+        return [p for p in self.all() if p.is_open and p.is_question]
 
 
 def _write_json(path: Path, data: dict[str, Any]) -> None:
@@ -193,12 +215,79 @@ STATUS_LINE = {
 
 
 def closed_text(p: Proposal) -> str:
+    if p.is_question:
+        if p.status == EXPIRED and p.answer == NO_ANSWER:
+            return f"{p.text}\n\nМинуло 7 днів, відповіді нема."
+        if p.status == EXPIRED:
+            return f"{p.text}\n\nМинуло 7 днів без відповіді: {p.answer}."
+        return f"{p.text}\n\nТвоя відповідь: {p.answer}."
     return f"Пропозиція: {p.title}\n\n{p.text.strip()}\n\n{STATUS_LINE[p.status]}"
 
 
+def check_question(question: str, options: Sequence[str], silence: str | None = None) -> None:
+    """A question he can answer at a glance, or BotError: the last line is the question and
+    ends with "?"; 2-4 different answers, each 1-40 characters; what silence means, when
+    given, is one of them."""
+    lines = [x for x in question.strip().splitlines() if x.strip()]
+    if not lines or not lines[-1].rstrip().endswith("?"):
+        raise BotError("the question's last line must be the question, ending with '?'")
+    low, high = OPTIONS
+    if not low <= len(options) <= high:
+        raise BotError(f"a question offers {low}-{high} answers, got {len(options)}")
+    for label in options:
+        if not label.strip() or len(label) > OPTION_LEN:
+            raise BotError(f"an answer is 1-{OPTION_LEN} characters: {label!r}")
+    if len({x.strip().lower() for x in options}) != len(options):
+        raise BotError("the answers must differ")
+    if silence is not None and silence not in options:
+        raise BotError(f"silence must mean one of the answers: {silence!r}")
+
+
+def option_buttons(question_id: str, options: Sequence[str]) -> Buttons:
+    """One answer a row: long labels stay readable on a phone."""
+    return [[(label, f"a:{question_id}:{i}")] for i, label in enumerate(options)]
+
+
+def question_text(question: str, silence: str | None = None, free: bool = True) -> str:
+    wait = f"Чекаю 7 днів; мовчання означає «{silence}»." if silence else "Чекаю 7 днів."
+    return f"{question.strip()}\n\n{FREE_WORDS + ' ' if free else ''}{wait}"
+
+
+def ask(
+    chat: Chat,
+    store: Proposals,
+    question: str,
+    options: Sequence[str],
+    silence: str | None = None,
+    now: datetime | None = None,
+    pending: dict[str, Any] | None = None,
+) -> Proposal:
+    """Ask him for an action: the question and the answers that work, as buttons (T28).
+    A vague question raises BotError and is not sent."""
+    options = [x.strip() for x in options]
+    check_question(question, options, silence)
+    created = now or now_utc()
+    last = [x for x in question.strip().splitlines() if x.strip()][-1].strip()
+    asked = Proposal(
+        id="q" + new_id(created)[1:],
+        title=last,
+        text=question_text(question, silence, free=not pending),
+        created=created.isoformat(),
+        options=options,
+        silence=silence,
+        pending=pending or {},
+    )
+    asked.message_id = chat.send_message(asked.text, option_buttons(asked.id, options))
+    store.save(asked)
+    return asked
+
+
 def send_report(chat: Chat, text: str) -> int:
+    """A report tells; it asks nothing. One that ends in a question is refused: ask it."""
     if not text.strip():
         raise BotError("empty report")
+    if text.strip().endswith("?"):
+        raise BotError("a report that ends in a question waits on him: ask it with its answers")
     return chat.send_message(text.strip())
 
 
@@ -249,6 +338,9 @@ class Bot:
             self.on_text(update, update.text, "text")
 
     def on_button(self, update: Update) -> None:
+        if update.data.startswith("a:"):
+            self.on_option(update)
+            return
         verdict, _, proposal_id = update.data.partition(":")
         proposal = self.store.get(proposal_id)
         if verdict not in (YES, NO) or proposal is None:
@@ -259,6 +351,27 @@ class Bot:
             return
         self.close(proposal, YES if verdict == YES else NO, "button")
         self.chat.answer_button(update.callback_id, "так" if verdict == YES else "ні")
+
+    def on_option(self, update: Update) -> None:
+        _, question_id, key = (update.data.split(":") + ["", ""])[:3]
+        asked = self.store.get(question_id)
+        options = asked.options if asked is not None else None
+        if asked is None or options is None or not key.isdigit() or int(key) >= len(options):
+            self.chat.answer_button(update.callback_id, "не знаю такої кнопки")
+            return
+        if not asked.is_open:
+            self.chat.answer_button(update.callback_id, f"вже відповів: {asked.answer}")
+            return
+        self.answer_question(asked, options[int(key)], "button")
+        self.chat.answer_button(update.callback_id, f"записав: {options[int(key)]}")
+        if asked.pending:  # "which proposal?": his earlier message goes to the one he chose
+            chosen = self.store.get(asked.pending["ids"][int(key)])
+            if chosen is not None and chosen.is_open:
+                self.apply(chosen, asked.pending["text"], asked.pending["how"])
+
+    def answer_question(self, asked: Proposal, answer: str, how: str) -> None:
+        asked.answer = answer
+        self.close(asked, ANSWERED, how)
 
     def on_voice(self, update: Update) -> None:
         self.work.mkdir(parents=True, exist_ok=True)
@@ -282,9 +395,19 @@ class Bot:
         if command == "/open":
             self.chat.send_message(self.open_list())
             return
-        proposal = self.target(update)
+        if update.reply_to is not None:
+            for asked in self.store.open_questions():
+                if asked.message_id == update.reply_to and not asked.pending:
+                    self.answer_question(asked, text.strip(), how)
+                    self.chat.send_message(f"Записав відповідь на «{asked.title}».")
+                    return
+        proposal = self.target(update, text, how)
         if proposal is None:
             return
+        self.apply(proposal, text, how)
+
+    def apply(self, proposal: Proposal, text: str, how: str) -> None:
+        """His message as an answer to one proposal: yes, no, or a question to the model."""
         verdict = read_answer(text)
         if verdict is not None:
             self.close(proposal, verdict, how)
@@ -292,8 +415,9 @@ class Bot:
             return
         self.read_by_model(proposal, text, how)
 
-    def target(self, update: Update) -> Proposal | None:
-        """The proposal he answered: the one he replied to, else the only open one."""
+    def target(self, update: Update, text: str = "", how: str = "text") -> Proposal | None:
+        """The proposal he answered: the one he replied to, else the only open one. With 2-4
+        open he is asked which one, their titles as buttons."""
         open_now = self.store.open()
         if update.reply_to is not None:
             for p in self.store.all():
@@ -306,12 +430,32 @@ class Bot:
             return open_now[0]
         if not open_now:
             self.chat.send_message("Відкритих пропозицій немає. " + HELP.splitlines()[0])
+        elif self.ask_which(open_now, text, how):
+            pass
         else:
             self.chat.send_message(
                 f"Відкритих пропозицій {len(open_now)}: відповідай реплаєм на потрібну.\n\n"
                 + self.open_list()
             )
         return None
+
+    def ask_which(self, open_now: list[Proposal], text: str, how: str) -> bool:
+        """Ask which proposal his message is about; False when the titles make no clear
+        answers (more than four, or alike once cut to a button)."""
+        labels = [_label(p.title) for p in open_now]
+        question = f"Твоє повідомлення: «{_label(text, 200)}»\nПро яку пропозицію це?"
+        try:
+            ask(
+                self.chat,
+                self.store,
+                question,
+                labels,
+                now=self.clock(),
+                pending={"text": text, "how": how, "ids": [p.id for p in open_now]},
+            )
+        except BotError:
+            return False
+        return True
 
     def read_by_model(self, proposal: Proposal, text: str, how: str) -> None:
         task = json.dumps(
@@ -327,7 +471,10 @@ class Bot:
         try:
             answer = self.asker.ask(JOB, task)
         except ClaudeError as exc:
-            self.chat.send_message(f"не зміг прочитати відповідь ({exc}). Скажи «так» чи «ні».")
+            self.chat.send_message(
+                f"Не зміг прочитати відповідь ({exc}).\n«{proposal.title}»: так чи ні?",
+                buttons(proposal.id),
+            )
             return
         reading = answer.get("reading")
         if reading in (YES, NO):
@@ -337,7 +484,9 @@ class Bot:
         reply = str(answer.get("reply") or "").strip() or "Питання записав, пропозиція відкрита."
         proposal.questions.append({"at": self.clock().isoformat(), "q": text, "a": reply})
         self.store.save(proposal)
-        self.chat.send_message(f"{reply}\n\n(«{proposal.title}» ще відкрита: так чи ні?)")
+        self.chat.send_message(
+            f"{reply}\n\n«{proposal.title}» ще відкрита: так чи ні?", buttons(proposal.id)
+        )
 
     def close(self, proposal: Proposal, status: str, how: str) -> None:
         proposal.status = status
@@ -351,11 +500,14 @@ class Bot:
                 log.warning("edit %s: %s", proposal.id, exc)
 
     def expire(self) -> int:
-        """Close every proposal open longer than `EXPIRY` as no; how many were closed."""
+        """Close every proposal open longer than `EXPIRY` as no, every question as what its
+        silence means; how many were closed."""
         now = self.clock()
         closed = 0
-        for proposal in self.store.open():
+        for proposal in self.store.open() + self.store.open_questions():
             if now - datetime.fromisoformat(proposal.created) >= EXPIRY:
+                if proposal.is_question:
+                    proposal.answer = proposal.silence or NO_ANSWER
                 self.close(proposal, EXPIRED, "expiry")
                 closed += 1
         return closed
@@ -365,6 +517,12 @@ class Bot:
         if not open_now:
             return "Відкритих пропозицій немає."
         return "\n".join(f"- {p.title} ({p.created[:10]})" for p in open_now)
+
+
+def _label(text: str, size: int = OPTION_LEN) -> str:
+    """Text cut to `size` characters, an ellipsis marking the cut."""
+    flat = " ".join(text.split())
+    return flat if len(flat) <= size else flat[: size - 1].rstrip() + "…"
 
 
 # --- the service ----------------------------------------------------------------------------

@@ -179,6 +179,7 @@ def test_question_is_answered_and_stays_open(tmp_path: Path) -> None:
     stored = b.store.get(p.id)
     assert stored is not None and stored.is_open and stored.questions[0]["a"].startswith("Ціна")
     assert "Ціна 10 $" in chat.sent[-1][0] and "ще відкрита" in chat.sent[-1][0]
+    assert chat.sent[-1][1] == bot.buttons(p.id)
     b.handle(text("а якщо не сподобається?"))
     assert model.asked[1][1]["earlier_questions"][0]["q"] == "а скільки це коштує на рік?"
 
@@ -195,19 +196,39 @@ def test_model_failure_keeps_it_open(tmp_path: Path) -> None:
     p = propose(b, chat)
     b.handle(text("хм, подумаю"))
     assert b.store.get(p.id).is_open  # type: ignore[union-attr]
-    assert "не зміг прочитати" in chat.sent[-1][0]
+    body, buttons = chat.sent[-1]
+    assert "Не зміг прочитати" in body and body.endswith("так чи ні?")
+    assert buttons == bot.buttons(p.id)  # the question comes with its answers
 
 
-def test_several_open_need_a_reply(tmp_path: Path) -> None:
+def test_several_open_ask_which_one_with_buttons(tmp_path: Path) -> None:
     b, chat, _ = make(tmp_path)
     first = propose(b, chat, "Перша")
     second = propose(b, chat, "Друга")
     b.handle(text("так"))
     assert b.store.get(first.id).is_open and b.store.get(second.id).is_open  # type: ignore[union-attr]
-    assert "реплаєм" in chat.sent[-1][0]
+    body, buttons = chat.sent[-1]
+    assert body.splitlines()[1] == "Про яку пропозицію це?"
+    which = b.store.open_questions()[0]
+    titles = {first.id: "Перша", second.id: "Друга"}
+    ids = which.pending["ids"]
+    assert buttons == [[(titles[i], f"a:{which.id}:{n}")] for n, i in enumerate(ids)]
+    b.handle(press(f"a:{which.id}:{ids.index(second.id)}"))  # his "так" goes to the second
+    assert b.store.get(second.id).status == bot.YES  # type: ignore[union-attr]
+    assert b.store.get(first.id).is_open  # type: ignore[union-attr]
+    assert b.store.get(which.id).answer == "Друга"  # type: ignore[union-attr]
+
+
+def test_more_than_four_open_need_a_reply(tmp_path: Path) -> None:
+    b, chat, _ = make(tmp_path)
+    opened = [propose(b, chat, f"Пропозиція {n}") for n in range(5)]
+    b.handle(text("так"))
+    assert "реплаєм" in chat.sent[-1][0] and chat.sent[-1][1] is None
+    assert not b.store.open_questions()
+    second = opened[1]
     b.handle(text("ні", reply_to=second.message_id))
     assert b.store.get(second.id).status == bot.NO  # type: ignore[union-attr]
-    assert b.store.get(first.id).is_open  # type: ignore[union-attr]
+    assert b.store.get(opened[0].id).is_open  # type: ignore[union-attr]
 
 
 def test_no_open_proposal(tmp_path: Path) -> None:
@@ -245,6 +266,82 @@ def test_report_has_no_buttons(tmp_path: Path) -> None:
     assert chat.sent == [("Звіт: 2 уроки.", None)]
     with pytest.raises(bot.BotError):
         bot.send_report(chat, "  ")
+    with pytest.raises(bot.BotError, match="ask it"):
+        bot.send_report(chat, "Звіт: 2 уроки.\nЗапустити ще раз?")  # waits on him
+    assert len(chat.sent) == 1
+
+
+# --- questions with the answers that work (T28) ---------------------------------------------
+
+QUESTION = "Навчання впало двічі поспіль на тому самому кроці.\nЗапустити його ще раз сьогодні?"
+
+
+@pytest.mark.parametrize(
+    ("question", "options", "silence", "why"),
+    [
+        ("Запустити ще раз.", ["Так", "Ні"], None, "ending with '?'"),
+        ("Запустити ще раз?\nДай знати.", ["Так", "Ні"], None, "ending with '?'"),
+        ("  ", ["Так", "Ні"], None, "ending with '?'"),
+        (QUESTION, ["Так"], None, "2-4 answers, got 1"),
+        (QUESTION, ["1", "2", "3", "4", "5"], None, "2-4 answers, got 5"),
+        (QUESTION, ["Так", " так "], None, "must differ"),
+        (QUESTION, ["Так", "х" * 41], None, "1-40 characters"),
+        (QUESTION, ["Так", " "], None, "1-40 characters"),
+        (QUESTION, ["Так", "Ні"], "Завтра", "silence must mean one of the answers"),
+    ],
+)
+def test_a_vague_question_is_not_sent(
+    tmp_path: Path, question: str, options: list[str], silence: str | None, why: str
+) -> None:
+    chat = FakeChat()
+    with pytest.raises(bot.BotError, match=why):
+        bot.ask(chat, bot.Proposals(tmp_path), question, options, silence, now=T0)
+    assert chat.sent == [] and bot.Proposals(tmp_path).all() == []
+
+
+def test_a_question_goes_out_with_its_answers_and_a_button_answers_it(tmp_path: Path) -> None:
+    b, chat, _ = make(tmp_path)
+    asked = bot.ask(chat, b.store, QUESTION, ["Так, сьогодні", "Завтра", "Ні"], "Завтра", now=T0)
+    body, buttons = chat.sent[-1]
+    assert body.startswith(QUESTION) and "мовчання означає «Завтра»" in body
+    assert buttons == [
+        [("Так, сьогодні", f"a:{asked.id}:0")],
+        [("Завтра", f"a:{asked.id}:1")],
+        [("Ні", f"a:{asked.id}:2")],
+    ]
+    assert asked.id.startswith("q-") and asked.title == "Запустити його ще раз сьогодні?"
+    assert b.store.open() == []  # a question is not a proposal: free text does not answer it
+    b.handle(press(f"a:{asked.id}:0"))
+    stored = b.store.get(asked.id)
+    assert stored is not None and stored.status == bot.ANSWERED and stored.how == "button"
+    assert stored.answer == "Так, сьогодні" and chat.toasts[-1] == "записав: Так, сьогодні"
+    assert "Твоя відповідь: Так, сьогодні." in chat.edits[-1][1]
+    b.handle(press(f"a:{asked.id}:2"))  # a second press changes nothing
+    assert b.store.get(asked.id).answer == "Так, сьогодні"  # type: ignore[union-attr]
+    b.handle(press(f"a:{asked.id}:7"))
+    assert chat.toasts[-1] == "не знаю такої кнопки"
+
+
+def test_his_own_words_in_a_reply_answer_the_question(tmp_path: Path) -> None:
+    b, chat, _ = make(tmp_path)
+    asked = bot.ask(chat, b.store, QUESTION, ["Так", "Ні"], now=T0)
+    b.handle(text("після обіду, не зараз", reply_to=asked.message_id))
+    stored = b.store.get(asked.id)
+    assert stored is not None and stored.answer == "після обіду, не зараз"
+    assert stored.how == "text" and stored.status == bot.ANSWERED
+
+
+def test_silence_closes_a_question_by_what_it_means(tmp_path: Path) -> None:
+    b, chat, clock = make(tmp_path)
+    meant = bot.ask(chat, b.store, QUESTION, ["Так", "Ні"], "Ні", now=T0)
+    free = bot.ask(chat, b.store, QUESTION, ["Так", "Ні"], now=T0)
+    clock.now = T0 + timedelta(days=7)
+    assert b.expire() == 2
+    assert b.store.get(meant.id).answer == "Ні"  # type: ignore[union-attr]
+    assert b.store.get(free.id).answer == bot.NO_ANSWER  # type: ignore[union-attr]
+    closed = [body for _, body in chat.edits]
+    assert any(body.endswith("Минуло 7 днів без відповіді: Ні.") for body in closed)
+    assert any(body.endswith("Минуло 7 днів, відповіді нема.") for body in closed)
 
 
 # --- the real client over a fake Telegram ---------------------------------------------------
@@ -371,3 +468,24 @@ def test_cli_send_without_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     report = tmp_path / "r.txt"
     report.write_text("Звіт", encoding="utf-8")
     assert main(["send", "report", str(report)]) == 2
+
+
+def test_cli_ask_refuses_a_vague_question_and_sends_a_clear_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("DIRECTOR_STATE", str(tmp_path))
+    chat = FakeChat()
+    assert main(["ask", "Запустити ще раз.", "Так", "Ні"], chat=lambda: chat) == 2
+    assert "ending with '?'" in capsys.readouterr().err and chat.sent == []
+    code = main(["ask", QUESTION, "Так", "Ні", "--silence", "Ні"], chat=lambda: chat)
+    assert code == 0 and chat.closed
+    question_id = capsys.readouterr().out.strip()
+    assert main(["bot", "proposals", question_id]) == 4
+    store = bot.Proposals(tmp_path)
+    asked = store.get(question_id)
+    assert asked is not None
+    asked.status, asked.answer = bot.ANSWERED, "Так"
+    store.save(asked)
+    capsys.readouterr()
+    assert main(["bot", "proposals", question_id]) == 0
+    assert capsys.readouterr().out.strip().endswith("-> Так")
