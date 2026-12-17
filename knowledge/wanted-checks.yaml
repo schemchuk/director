@@ -8,3 +8,10 @@
   source: https://davidbordwell.net/blog/2013/11/29/hitchcock-lessing-and-the-bomb-under-the-table/
   first_asked: 2026-12-16
   times: 1
+- id: eye-trace-kept
+  checks: Between two consecutive shots that each run under N seconds and share a
+    `who` in their `frame`, that `who` keeps the same `where`, unless the second shot
+    enters by `smash_cut`.
+  source: https://nofilmschool.com/2018/08/editing-eye-trace-mind-rule-six-incorrect
+  first_asked: 2026-12-17
+  times: 1
