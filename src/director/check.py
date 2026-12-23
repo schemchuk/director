@@ -595,6 +595,28 @@ def sounds_from(plan: Doc, script: Doc, *, ids: list[str] | None = None) -> list
     return problems
 
 
+@primitive
+def sounds_english(plan: Doc, script: Doc) -> list[Problem]:
+    """Every shot's `sound`, if any, is a few words in English: the engine makes the sound from
+    them and finds it by its id, and a text with no Latin letters gives no id (T29)."""
+    problems = []
+    for shot in plan["shots"]:
+        text = shot.get("sound")
+        if text and (not text.isascii() or not sound_id(text)):
+            problems.append(Problem(shot["id"], f"sound {text!r} is not in English"))
+    return problems
+
+
+def english_sounds_rule() -> Rule:
+    """The rule of every call without `--sounds` (T29): `sound` is free text in English."""
+    reason = (
+        'A shot\'s `sound` is a few plain words in English ("fire crackling", "door creak"), '
+        "whatever the language of the lines and actions, or empty: the engine makes the sound "
+        "from these words."
+    )
+    return Rule("sounds_english", "sounds_english", {}, reason)
+
+
 def sounds_rule(text: Iterable[str]) -> Rule | None:
     """The rule of `--sounds id,id ...` (several allowed); None when empty."""
     ids: list[str] = []
