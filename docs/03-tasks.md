@@ -300,6 +300,19 @@ reads the same `stats/v1` files as the producer.
   silence outside the answers) is not sent; his button closes the question with its answer.
 - **Tests:** `tests/test_bot.py`. No network.
 
+### T29 — Without project sounds, a shot's `sound` is English (from the producer, 2026-12-23)
+- **Why:** Hivewood's T76 (2026-12-20) stopped passing `--sounds`: any sound, made by
+  ElevenLabs from its words. The prompt said nothing of language, so the plans of 023-025 wrote
+  `sound` in the script's Ukrainian ("тріск полум'я"). Assembly's id keeps `[a-z0-9]` only, a
+  Cyrillic text gave the id `''`, every assembly render of the three days failed and fell back
+  to Hivewood's own render with no music bed.
+- **Change:** the prompt asks for `sound` in a few plain English words whatever the script's
+  language. Every call without `sounds` carries the rule `sounds_english`: a shot's `sound` is
+  ASCII and gives an id, else the model rewrites the plan as for any failed rule.
+- **Accept:** the real 025 plan fails `check` on six shots by name; an English sound passes;
+  with `--sounds` only the old `sounds` rule holds.
+- **Tests:** `tests/test_direct.py`, `tests/test_check.py` (rule count). No network.
+
 ### T27 — A long episode: a plan of 4-6 minutes that tells one story (from the producer, his "так" 2026-12-15)
 - **Why:** Hivewood's Sunday episode (Hivewood T67-T68) tells the week's whole story, 4-6
   minutes, vertical: his word "Головне, щоб збірка вже несла якийсь смисл і доносила до

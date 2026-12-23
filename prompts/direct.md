@@ -20,8 +20,10 @@ pixels, frame numbers, engine or software settings.
   language.
 - `line_ids`: the lines spoken in the shot, by id. `action_ids`: the script's silent
   actions shown in the shot, by id.
-- `sound`: what is heard besides the line, if it matters. When a rule lists the project's
-  sounds, write one of those ids as is or leave `sound` out. `transition`: how the shot
+- `sound`: what is heard besides the line, if it matters, in a few plain words in English
+  ("fire crackling", "door creak") whatever the script's language: the engine makes the
+  sound from them. When a rule lists the project's sounds, write one of those ids as is or
+  leave `sound` out. `transition`: how the shot
   passes into the next one; the last shot has `end`.
 - `moves`: only when a rule lists the project's movements. Each entry is `who` (a cast id)
   and `move` (one of the listed ids): what the hero does in the shot. Otherwise leave

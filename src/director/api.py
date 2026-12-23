@@ -38,9 +38,10 @@ def call_rules(
     moves_text: Sequence[str] = (),
     places_path: Path | None = None,
 ) -> tuple[check.Rule, ...]:
-    """The rules of this call only: `avoid`, `sounds`, `moves` and `places`, each when given."""
+    """The rules of this call only: `avoid`, `sounds`, `moves` and `places`, each when given;
+    without `sounds`, a shot's `sound` must be English (T29)."""
     try:
-        rules = (
+        rules: tuple[check.Rule | None, ...] = (
             check.avoid_rule(avoid_text),
             check.sounds_rule(sounds_text),
             check.moves_rule(moves_text),
@@ -48,6 +49,8 @@ def call_rules(
         )
     except ValueError as err:
         raise InputError(f"director: {err}") from err
+    if rules[1] is None:  # no project sounds: free text, in English (T29)
+        rules = (*rules, check.english_sounds_rule())
     return tuple(r for r in rules if r is not None)
 
 

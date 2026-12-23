@@ -679,3 +679,35 @@ def test_cli_direct_reuses_a_reel(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert any(p.get("from_plan") for p in plan["parts"])
     capsys.readouterr()
     assert main(["check", str(out), "--script", str(LONG / "script.json")]) == 0
+
+
+def test_without_sounds_a_cyrillic_sound_is_refused_and_english_passes() -> None:
+    """T29: Hivewood's 023-025 plans said "тріск полум'я"; assembly found no id in it."""
+    from director import api, check
+
+    rules = api.call_rules([])
+    assert [r.id for r in rules] == ["sounds_english"]
+    assert [r.id for r in api.call_rules([], ["knock"])] == ["sounds"]
+    plan = _sample("shotplan.v1.json")
+    script = _sample("script.v1.json")
+    plan["shots"][0]["sound"] = "fire crackling, a flash on each pack"
+    assert check.run(plan, script, list(rules)) == []
+    plan["shots"][0]["sound"] = "тріск полум'я"
+    plan["shots"][1]["sound"] = "fire, тріск"
+    failures = check.run(plan, script, list(rules))
+    assert {f.rule for f in failures} == {"sounds_english"} and len(failures) == 2
+    assert all("is not in English" in f.why for f in failures)
+
+
+def test_the_model_is_told_english_sounds() -> None:
+    from director import api
+
+    fake = Fake(GOOD, GOOD, GOOD)
+    direct.direct(
+        _sample("script.v1.json"),
+        "lively-comedy",
+        fake,
+        now=lambda: NOW,
+        extra=api.call_rules([]),
+    )
+    assert "few plain words in English" in fake.tasks[0]
