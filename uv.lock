@@ -106,7 +106,7 @@ wheels = [
 [[package]]
 name = "brain"
 version = "0.1.0"
-source = { git = "https://github.com/schemchuk/brain?rev=b6da77d662c6e2883fe238552a2bbc22fab0774e#b6da77d662c6e2883fe238552a2bbc22fab0774e" }
+source = { git = "https://github.com/schemchuk/brain?rev=18642a709910a941b81ab5a5390e02f6ab16d247#18642a709910a941b81ab5a5390e02f6ab16d247" }
 dependencies = [
     { name = "httpx" },
     { name = "jsonschema" },
@@ -330,7 +330,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "brain", git = "https://github.com/schemchuk/brain?rev=b6da77d662c6e2883fe238552a2bbc22fab0774e" },
+    { name = "brain", git = "https://github.com/schemchuk/brain?rev=18642a709910a941b81ab5a5390e02f6ab16d247" },
     { name = "jsonschema", specifier = ">=4.23" },
     { name = "mcp", specifier = ">=2.3" },
     { name = "pyyaml", specifier = ">=6" },

@@ -1,6 +1,6 @@
 """The director bot (T12, ADR 008, spec F8): reports and proposals for him in Telegram.
 
-Built on the brain package's Telegram client and whisper (`brain.telegram`,
+Built on the brain package's Telegram client and TinyASR (`brain.telegram`,
 `brain.transcribe`). The client serves one chat (`BRAIN_CHAT_ID`): anything from another
 chat is dropped before it reaches this module. The token and chat id are read from the
 environment, falling back to `env_file()` (`DIRECTOR_ENV`, default
@@ -575,7 +575,7 @@ def quiet() -> None:
 
 def run_service(signals: Sequence[int] = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)) -> int:
     from brain.telegram import Telegram, load_config
-    from brain.transcribe import Whisper
+    from brain.transcribe import TinyAsr
 
     from director.direct import claude
 
@@ -597,7 +597,7 @@ def run_service(signals: Sequence[int] = (signal.SIGTERM, signal.SIGINT, signal.
             chat=telegram,
             store=Proposals(root),
             asker=claude(),
-            transcriber=Whisper(),
+            transcriber=TinyAsr(),
             work=root / "voice",
         )
         serve(bot, lambda offset: telegram.get_updates(offset), stop, root / "bot.json")

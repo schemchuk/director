@@ -16,7 +16,8 @@ journalctl --user -u director-bot -f
 State (proposals, poll offset): `~/.local/state/director/` (`DIRECTOR_STATE`).
 Send from anywhere: `director send report <file>`, `director send proposal --title T <file>`,
 `director bot proposals [id]` (exit 0 yes, 1 no or expired, 4 open).
-Voice answers need whisper (`~/.local/bin/whisper`, `BRAIN_WHISPER` overrides).
+Voice answers need the command `tinyasr` and its models: the two installs in the brain's
+`docs/bot.md` (`BRAIN_TINYASR`, `BRAIN_TINYASR_MODELS` override).
 
 ## Daily learning (T13, T21)
 
