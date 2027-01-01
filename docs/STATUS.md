@@ -1,6 +1,10 @@
 # STATUS
 
-Handoff for the next session (updated 2026-12-17).
+Handoff for the next session (updated 2027-01-01).
+
+- **T30 merged (#52, 2027-01-01):** voice answers are heard by TinyASR (brain pin 18642a7, its
+  ADR 016). `director-bot` restarted on it and reads a real recording. Not seen yet: a voice
+  answer of his to a proposal.
 
 - **Learning frozen (his "так" 2026-12-17, producer ADR 015):** `director-learn.timer` is
   disabled by the producer. Findings of one video each taught noise; no lesson comes back until
