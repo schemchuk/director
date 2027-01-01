@@ -340,3 +340,10 @@ reads the same `stats/v1` files as the producer.
 - **Change:** the pinned brain moves from d27a319 to b6da77d (`pyproject.toml`, `uv.lock`). Its web learning (`learn-web`, `skill-find`) stops failing on the limit.
 - **Accept:** the full suite passes on the new brain; the next job that meets Claude's limit goes on (trace in `~/.local/state/brain/fallback.jsonl`, `"path": "claude"`).
 - **Tests:** the suite itself (no network).
+
+### T30 — Voice answers are heard by TinyASR (from the brain, its T24, 2027-01-01)
+- **Why:** the brain's voice runner moved from Whisper to TinyASR (its ADR 016): about a second
+  and 130 MB a note instead of up to 5 GB. This bot used the same class.
+- **Change:** the pinned brain moves from b6da77d to 18642a7; `director-bot` takes `TinyAsr`.
+- **Accept:** the full suite passes on the new brain; a voice answer to a proposal is heard.
+- **Tests:** the suite itself (no network; the runner's own tests are in the brain).

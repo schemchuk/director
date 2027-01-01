@@ -48,7 +48,7 @@ class FakeChat:
         self.closed = True
 
 
-class FakeWhisper:
+class FakeEars:
     def __init__(self, text: str = "так", fail: bool = False) -> None:
         self.text, self.fail = text, fail
 
@@ -81,14 +81,14 @@ class Clock:
 
 
 def make(
-    tmp_path: Path, model: FakeModel | None = None, whisper: FakeWhisper | None = None
+    tmp_path: Path, model: FakeModel | None = None, ears: FakeEars | None = None
 ) -> tuple[bot.Bot, FakeChat, Clock]:
     chat, clock = FakeChat(), Clock()
     b = bot.Bot(
         chat=chat,
         store=bot.Proposals(tmp_path),
         asker=model or FakeModel(),
-        transcriber=whisper or FakeWhisper(),
+        transcriber=ears or FakeEars(),
         clock=clock,
         work=tmp_path / "voice",
     )
@@ -139,7 +139,7 @@ def test_unknown_button_is_refused(tmp_path: Path) -> None:
 
 
 def test_voice_tak_says_yes(tmp_path: Path) -> None:
-    b, chat, _ = make(tmp_path, whisper=FakeWhisper("Так."))
+    b, chat, _ = make(tmp_path, ears=FakeEars("Так."))
     p = propose(b, chat)
     b.handle(Update(update_id=3, kind="voice", file_id="f1", duration=2))
     stored = b.store.get(p.id)
@@ -149,7 +149,7 @@ def test_voice_tak_says_yes(tmp_path: Path) -> None:
 
 
 def test_voice_not_heard_keeps_it_open(tmp_path: Path) -> None:
-    b, chat, _ = make(tmp_path, whisper=FakeWhisper(fail=True))
+    b, chat, _ = make(tmp_path, ears=FakeEars(fail=True))
     p = propose(b, chat)
     b.handle(Update(update_id=3, kind="voice", file_id="f1", duration=2))
     assert b.store.get(p.id).is_open  # type: ignore[union-attr]
@@ -378,7 +378,7 @@ def test_foreign_chat_is_ignored_through_serve(tmp_path: Path) -> None:
     telegram = Telegram(Config(token="T", chat_id=CHAT), transport=httpx.MockTransport(handler))
     store = bot.Proposals(tmp_path)
     p = bot.send_proposal(telegram, store, "Тест", "Текст", now=T0)
-    b = bot.Bot(telegram, store, FakeModel(), FakeWhisper(), clock=lambda: T0, work=tmp_path)
+    b = bot.Bot(telegram, store, FakeModel(), FakeEars(), clock=lambda: T0, work=tmp_path)
     offset_file = tmp_path / "bot.json"
     bot.serve(b, lambda offset: telegram.get_updates(offset, timeout=0), stop, offset_file)
     assert store.get(p.id).is_open  # type: ignore[union-attr]  # the stranger's "так" is dropped
